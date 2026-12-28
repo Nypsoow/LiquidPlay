@@ -242,11 +242,12 @@ function renderTocPage(docTemplate, { lang, entries, top, content }) {
 function renderScreenshots(lang) {
   const zh = lang === 'zh';
   const shots = [
-    { name: 'home', en: 'The home screen: ready for a cast, with the name phones see and the network.', zh: '主界面：随时等待投屏，显示手机上看到的名称和网络。' },
+    { name: 'home', en: 'Home screen on a Sony BRAVIA, ready for a cast.', zh: 'Sony BRAVIA 上的主界面，随时等待投屏。' },
     { name: 'music', en: 'Music, with the blurred cover behind and lyrics in sync. (“Code Monkey” by Jonathan Coulton, CC BY-NC.)', zh: '音乐：模糊的封面背景和同步歌词。（歌曲：Jonathan Coulton《Code Monkey》，CC BY-NC 授权。）' },
-    { name: 'mirror', en: 'Screen mirroring in H.265, with the playback stats: the TV’s and the phone’s.', zh: '屏幕镜像（H.265），打开了播放统计：电视端和手机端的数据。' },
-    { name: 'pin', en: 'PIN pairing, as on an Apple TV: a new device enters it once.', zh: 'PIN 码配对，和 Apple TV 一样：新设备只需输入一次。' },
-    { name: 'settings', en: 'Settings on tabs, easy with a remote or a touch screen.', zh: '分页的设置，遥控器和触摸屏都好操作。' },
+    { name: 'mirror', en: 'AirPlay screen mirroring from an iPhone on a Sony BRAVIA, with the playback stats overlay showing frame rate and network metrics.', zh: 'Sony BRAVIA 上来自 iPhone 的 AirPlay 屏幕镜像，开启了播放统计浮层，显示帧率和网络数据。' },
+    { name: 'dlna', en: 'DLNA video playback and remote controls on a Sony BRAVIA. (Big Buck Bunny, Blender Foundation, CC BY 3.0.)', zh: 'Sony BRAVIA 上的 DLNA 视频播放与遥控器控制。（影片：Blender Foundation《Big Buck Bunny》，CC BY 3.0 授权。）' },
+    { name: 'miplay', en: 'Xiaomi MiPlay audio playback on a Sony BRAVIA, showing cover art, progress and lyrics. (“Code Monkey” by Jonathan Coulton, CC BY-NC.)', zh: 'Sony BRAVIA 上的小米 MiPlay 音乐播放界面，显示封面、进度和同步歌词。（歌曲：Jonathan Coulton《Code Monkey》，CC BY-NC 授权。）' },
+    { name: 'settings', en: 'Connection settings on a Sony BRAVIA, with Device Name, CastBay Desktop, DLNA and MiPlay options.', zh: 'Sony BRAVIA 上的连接设置，可配置设备名称、电脑投屏、DLNA 和 MiPlay 开关。' },
     { name: 'help', en: 'Help on the TV, for each way of casting.', zh: '电视上的帮助，每种投屏方式怎么用。' },
   ];
   return `<div class="shots">\n${shots
