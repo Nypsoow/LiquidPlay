@@ -17,19 +17,17 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/weenas/castbay"><img src="https://api.scorecard.dev/projects/github.com/weenas/castbay/badge" alt="OpenSSF Scorecard"></a>
 </p>
 
-# CastBay: AirPlay and DLNA Receiver for Android TVs, Car Displays and Tablets
+# CastBay: AirPlay, MiPlay and DLNA Receiver for Android TVs, Car Displays and Tablets
 
-**Cast it, it's there. Kick back with CastBay.**
-
-**Website: [castbay.app](https://castbay.app)** · [User guide](https://castbay.app/guide) · [All downloads](https://castbay.app/download) · [How it works](https://castbay.app/tech) · **Download: [CastBay.apk](https://github.com/weenas/castbay/releases/latest/download/CastBay.apk)** ([all releases](https://github.com/weenas/castbay/releases)) · [Privacy policy](https://castbay.app/privacy) · **X: [@weenas_studio](https://x.com/weenas_studio)**
-
-The F-Droid build is reviewed before publication and may lag behind the GitHub release. It is signed by F-Droid and cannot update over the website or GitHub build (or vice versa). Uninstall CastBay before switching channels. See the [FAQ](https://castbay.app/faq#where-can-i-get-castbay-and-can-i-switch-between-sources).
+[User guide](https://castbay.app/guide) · [All downloads](https://castbay.app/download) · [Releases](https://github.com/weenas/castbay/releases) · [How it works](https://castbay.app/tech) · [Privacy policy](https://castbay.app/privacy)
 
 <p align="center">
   <a href="https://github.com/weenas/castbay/releases/latest/download/CastBay.apk"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="60"></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/weenas/castbay"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="60"></a>
   <a href="https://f-droid.org/packages/com.weenas.castbay"><img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="60"></a>
 </p>
+
+The F-Droid build is reviewed before publication and may lag behind the GitHub release. It is signed by F-Droid and cannot update over the website or GitHub build (or vice versa). Uninstall CastBay before switching channels. See the [FAQ](https://castbay.app/faq#where-can-i-get-castbay-and-can-i-switch-between-sources).
 
 CastBay turns an Android TV, TV box, car display or tablet into a receiver for iPhone, iPad and Mac: AirPlay screen mirroring, music and video, plus the cast button in video and music apps (DLNA). **CastBay for PC** casts a Windows or Linux computer's screen or a window to it too ([download](https://castbay.app/download) · [guide](https://castbay.app/desktop-guide) · [source](desktop/)). Free, open source, no ads.
 
@@ -132,12 +130,6 @@ tools/sim log                  # CastBay's recent log
 Use `-s SERIAL` (or `ANDROID_SERIAL`) to pick the TV or an emulator. The debug app doesn't start
 at boot, so it only runs while you test.
 
-## Versions and CI
-
-Versions follow [semantic versioning](https://semver.org): the middle number goes up for a release with new features (1.1.0), the last for a release that only fixes things (1.1.1), the first for big changes. `versionName` and `versionCode` (one more each release) in `app/build.gradle.kts` change only when releasing; a debug build's version names the commit it was built from (`1.1.0-dev+6228385`).
-
-CI builds only what a change touches: the app (`Android` workflow) for `app/`, `airplay/`, `third_party/` and the Gradle files, the website (`Website` workflow) for `web/`. The other job shows as skipped.
-
 ## Project Structure
 
 ```
@@ -161,52 +153,23 @@ castbay/
 ├── third_party/            # Pinned UxPlay, libplist, ALAC and OpenSSL submodules
 ├── tools/                  # sim (drive the debug app over adb), link-send (test CastBay Link sender),
 │                           # device-stats.mjs (usage stats per model), build-openssl.sh, ci/
-├── web/                    # castbay.app (static HTML), built and published by Cloudflare
+├── web/                    # castbay.app (static HTML), built by Cloudflare; stats: https://castbay.app/stats
 ├── fastlane/               # F-Droid store texts and changelogs
 ├── docs/                   # Design notes and store recipes
 ├── branding/               # Logo and wordmark masters (SVG and PNG)
 └── README.md
 ```
 
-### Website
-
-The website uses static HTML, native JavaScript and a small Node.js build script in `web/`:
-
-- `web/src/pages/`: English and Chinese HTML and Markdown pages.
-- `web/templates/page.html` and `doc.html`: shared page and document templates, including navigation and footer.
-- `web/src/i18n.mjs`: shared text for each website language.
-- `web/scripts/build.mjs`: generates the static site and sitemap in `dist/`.
-- `web/src/content/releases/<en|zh>/<version>.md`: the release notes, shown on the changelog pages, used as the GitHub release notes, and, as plain text, in the app (About → What's New, from the latest ten versions in `latest.json`): keep each bullet one self-contained point. Add both before tagging a release (`vX.Y.Z`); the release workflow refuses a full release without them. Add the same points, shorter (500 characters at most), as `fastlane/metadata/android/<en-US|zh-CN>/changelogs/<versionCode>.txt`, which F-Droid shows. The changelog also lists each APK's SHA-256, fetched from GitHub when the site is built; with a Cloudflare deploy hook URL in the `CLOUDFLARE_DEPLOY_HOOK` secret, the release workflow rebuilds the site so a new release's appears at once. Each release also carries `CastBay-<version>-mapping.txt`, R8's name map: `retrace` (Android SDK command-line tools) turns a release build's obfuscated crash stack trace back into source names with it.
-- `web/public/`: styles, images, scripts, and `robots.txt`, published as they are.
-
-```bash
-cd web
-npm install        # once
-npm run build      # build into dist/, as Cloudflare does
-python3 -m http.server 4321 --directory dist  # preview at http://localhost:4321
-npm test           # the Worker's checks of /api/stats, as CI runs them
-```
-
-Cloudflare builds and publishes the site from `web/` whenever `main` changes (`web/wrangler.jsonc`); CI checks that it builds. A new page also goes in `PAGES` (`web/src/i18n.mjs`), and the build script uses it to generate the sitemap.
-
-`web/worker/index.js` answers `/api/*`: problem reports (R2 bucket `castbay-reports`) and opt-in usage statistics (D1 database `castbay-stats`). For the maintainer, behind Cloudflare Access (an email login):
-
-- **https://castbay.app/stats**: the usage statistics' totals (data: `/api/stats/summary`). Also listed in the Access app launcher, https://easonxiang.cloudflareaccess.com.
-- A problem report by its ID: `cd web && npx wrangler r2 object get castbay-reports/reports/CB-XXXXXX.txt --remote --pipe` (after `npx wrangler login`).
-- Any question the page doesn't answer: `npx wrangler d1 execute castbay-stats --remote --command "SELECT …"`; see `docs/design/usage-stats-and-reports.md`.
-
-## App stores
-
-`fastlane/metadata/android/` holds the store listing (title, descriptions, icon, TV screenshots, per-version changelogs) in English and Chinese, which F-Droid reads. Build `standard` for GitHub releases and `fdroid` for the store; the F-Droid flavor has no in-app updater or its installer permissions.
-
 ## Contributing
 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). To translate the app into your language, use [Hosted Weblate](https://hosted.weblate.org/engage/castbay/). Questions, ideas and device reports: start with the [community welcome discussion](https://github.com/weenas/castbay/discussions/205) or browse [all Discussions](https://github.com/weenas/castbay/discussions); security issues are reported privately ([SECURITY.md](SECURITY.md)). Everyone is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
-## License
+## Community & Support
 
-This project is licensed under the GNU General Public License v3.0.
-See the LICENSE file for details. Third-party library notices are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Website**: [castbay.app](https://castbay.app)
+- **Twitter / X**: Follow [@weenas_studio](https://x.com/weenas_studio) for updates and announcements.
+- **Feedback**: [GitHub Issues](https://github.com/weenas/castbay/issues) · [Discussions](https://github.com/weenas/castbay/discussions)
+- **Show Support**: Star this repo if you find it useful!
 
 ## Credits
 
@@ -219,11 +182,6 @@ See the LICENSE file for details. Third-party library notices are listed in [THI
 - [LRCLIB](https://lrclib.net) - synced lyrics
 - Android Open Source Project - Base platform
 
-## Disclaimer
-
-This project is not affiliated with or endorsed by Apple Inc. or Google LLC.
-AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc.; Android TV and Google TV are trademarks of Google LLC.
-
 ## Star History
 
 <a href="https://www.star-history.com/?repos=weenas%2Fcastbay&type=date&legend=top-left">
@@ -233,3 +191,13 @@ AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc.; Android TV and Googl
    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=weenas/castbay&type=date&legend=top-left" />
  </picture>
 </a>
+
+## Disclaimer
+
+This project is not affiliated with or endorsed by Apple Inc. or Google LLC.
+AirPlay, iPhone, iPad and Mac are trademarks of Apple Inc.; Android TV and Google TV are trademarks of Google LLC.
+
+## License
+
+This project is licensed under the GNU General Public License v3.0.
+See the LICENSE file for details. Third-party library notices are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

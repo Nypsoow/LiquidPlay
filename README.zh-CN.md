@@ -16,19 +16,17 @@
   <a href="https://github.com/weenas/castbay/commits/main"><img src="https://img.shields.io/github/last-commit/weenas/castbay" alt="最近提交"></a>
 </p>
 
-# 映湾投屏：适用于 Android TV、车载屏幕和平板的 AirPlay 与 DLNA 接收器
+# 映湾投屏：适用于 Android TV、车载屏幕和平板的 AirPlay、MiPlay 与 DLNA 接收器
 
-**一投即达，自在映湾。**
-
-**官网：[castbay.app](https://castbay.app)** · [使用指南](https://castbay.app/zh/guide) · [下载页面](https://castbay.app/zh/download) · [工作原理](https://castbay.app/zh/tech) · **下载：[CastBay.apk](https://github.com/weenas/castbay/releases/latest/download/CastBay.apk)**（[全部版本](https://github.com/weenas/castbay/releases)） · [隐私政策](https://castbay.app/zh/privacy) · **X：[@weenas_studio](https://x.com/weenas_studio)**
-
-F-Droid 版本经审核后发布，版本可能落后于 GitHub 版。该版本由 F-Droid 签名，无法与官网或 GitHub 版互相覆盖升级，切换渠道前需先卸载映湾投屏。详见[常见问题](https://castbay.app/zh/faq#在哪里可以下载映湾投屏不同渠道之间能互相升级吗)。
+[使用指南](https://castbay.app/zh/guide) · [下载页面](https://castbay.app/zh/download) · [全部版本](https://github.com/weenas/castbay/releases) · [工作原理](https://castbay.app/zh/tech) · [隐私政策](https://castbay.app/zh/privacy)
 
 <p align="center">
   <a href="https://github.com/weenas/castbay/releases/latest/download/CastBay.apk"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="从 GitHub 下载" height="60"></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/weenas/castbay"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="通过 Obtainium 获取更新" height="60"></a>
   <a href="https://f-droid.org/packages/com.weenas.castbay"><img src="https://f-droid.org/badge/get-it-on-zh-cn.png" alt="从 F-Droid 获取" height="60"></a>
 </p>
+
+F-Droid 版本经审核后发布，版本可能落后于 GitHub 版。该版本由 F-Droid 签名，无法与官网或 GitHub 版互相覆盖升级，切换渠道前需先卸载映湾投屏。详见[常见问题](https://castbay.app/zh/faq#在哪里可以下载映湾投屏不同渠道之间能互相升级吗)。
 
 映湾投屏可以把 Android TV、电视盒子、车载屏幕或平板变成接收端，让 iPhone、iPad 和 Mac 投屏、播放音乐和视频，也能接收视频及音乐 App 内置的投屏按钮（DLNA）。**映湾电脑端**还可以把 Windows 或 Linux 电脑的屏幕或窗口投到电视上（[下载](https://castbay.app/zh/download) · [使用指南](https://castbay.app/zh/desktop-guide) · [源码](desktop/)）。免费、开源、无广告。
 
@@ -125,12 +123,6 @@ tools/sim log                  # 查看映湾投屏最近日志
 
 使用 `-s SERIAL`（或设置 `ANDROID_SERIAL`）选择电视或模拟器。Debug 版不会开机自启，只会在测试时运行。
 
-## 版本与 CI
-
-版本号遵循[语义化版本](https://semver.org)：增加功能时提升中间位（如 `1.1.0`），仅修复问题时提升末位（如 `1.1.1`），大幅变更时提升首位。只有发布版本时才更新 `app/build.gradle.kts` 中的 `versionName` 和 `versionCode`（每次递增）；Debug 版会用构建来源的提交标识命名，例如 `1.1.0-dev+6228385`。
-
-CI 会根据改动范围构建：修改 `app/`、`airplay/`、`third_party/` 或 Gradle 配置时运行 Android 工作流；修改 `web/` 时运行 Website 工作流。无关工作流会显示为跳过。
-
 ## 项目结构
 
 ```text
@@ -153,7 +145,7 @@ castbay/
 ├── desktop/                # 映湾电脑端（Rust；Windows 和 Linux）
 ├── third_party/            # 固定版本的 UxPlay、libplist、ALAC 和 OpenSSL 子模块
 ├── tools/                  # sim、link-send、device-stats.mjs、build-openssl.sh、ci 等工具
-├── web/                    # 静态 HTML 官网，由 Cloudflare 构建和发布
+├── web/                    # 静态 HTML 官网，由 Cloudflare 构建和发布；统计：https://castbay.app/stats
 ├── fastlane/               # F-Droid 商店文案和更新日志
 ├── docs/                   # 设计文档和商店发布说明
 ├── branding/               # Logo 和字标源文件（SVG 和 PNG）
@@ -161,44 +153,16 @@ castbay/
 └── README.zh-CN.md         # 简体中文说明
 ```
 
-## 官网
-
-网站使用静态 HTML、原生 JavaScript 和 `web/` 下的轻量 Node.js 构建脚本。
-
-- `web/src/pages/`：中英文 HTML 和 Markdown 页面。
-- `web/templates/page.html` 和 `doc.html`：共用的页面和文档模板，包含导航与页脚。
-- `web/src/i18n.mjs`：网站各语言共用文本。
-- `web/scripts/build.mjs`：生成 `dist/` 静态网站和站点地图。
-- `web/src/content/releases/<en|zh>/<version>.md`：更新日志页面、GitHub Release 文案和应用内「关于 → 更新内容」共用的内容。发布版本前先为中英文各添加一份，再打 `vX.Y.Z` 标签；没有更新日志时发布工作流会失败。还需在 `fastlane/metadata/android/<en-US|zh-CN>/changelogs/<versionCode>.txt` 添加相同要点的精简版（最多 500 字符），供 F-Droid 显示。网站会从 GitHub 获取每个 APK 的 SHA-256；设置 `CLOUDFLARE_DEPLOY_HOOK` Secret 后，发布工作流会触发网站重新构建。每个 Release 还附有 `CastBay-<version>-mapping.txt`（R8 名称映射文件），可用 Android SDK 命令行工具 `retrace` 还原正式版混淆堆栈。
-- `web/public/`：直接发布的网站样式、图片、脚本和 `robots.txt`。
-
-```bash
-cd web
-npm install        # 首次安装依赖
-npm run build      # 构建到 dist/，与 Cloudflare 的构建方式相同
-python3 -m http.server 4321 --directory dist  # 本地预览：http://localhost:4321
-npm test           # 运行 CI 中对 Worker /api/stats 的检查
-```
-
-`main` 分支更新后，Cloudflare 会依据 `web/wrangler.jsonc` 构建和发布网站；CI 同时检查构建。新增页面时，还需在 `web/src/i18n.mjs` 的 `PAGES` 中登记；构建脚本生成站点地图。
-
-`web/worker/index.js` 处理 `/api/*`：错误报告存放在 R2（`castbay-reports`），用户选择加入的使用统计存放在 D1（`castbay-stats`）。维护者可通过 Cloudflare Access（邮箱登录）访问：
-
-- **[https://castbay.app/stats](https://castbay.app/stats)**：使用统计汇总，数据接口为 `/api/stats/summary`；也可通过 Cloudflare Access 应用启动器访问：<https://easonxiang.cloudflareaccess.com>。
-- 按报告 ID 下载问题报告：登录 Wrangler 后执行 `cd web && npx wrangler r2 object get castbay-reports/reports/CB-XXXXXX.txt --remote --pipe`。
-- 页面未覆盖的问题可用 D1 查询：`npx wrangler d1 execute castbay-stats --remote --command "SELECT …"`；详见 `docs/design/usage-stats-and-reports.md`。
-
-## 应用商店
-
-`fastlane/metadata/android/` 保存英语和中文商店页面所需的标题、描述、图标、电视截图和各版本更新日志，F-Droid 会读取这些内容。GitHub 发布构建使用 `standard` flavor，商店构建使用 `fdroid` flavor；F-Droid 版本不包含应用内更新器及其安装权限。
-
 ## 参与贡献
 
 欢迎贡献，请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。欢迎通过 [Hosted Weblate](https://hosted.weblate.org/engage/castbay/) 参与翻译。问题反馈、功能建议和设备测试报告可以从[社区欢迎帖](https://github.com/weenas/castbay/discussions/205)开始，也可以浏览[全部讨论](https://github.com/weenas/castbay/discussions)。安全问题请按照 [SECURITY.md](SECURITY.md) 私下报告。所有参与者均应遵守[行为准则](CODE_OF_CONDUCT.md)。
 
-## 许可证
+## 社区与支持
 
-本项目采用 GNU 通用公共许可证第 3 版（GPL-3.0），详见 [LICENSE](LICENSE)。第三方库许可声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- **官网**：[castbay.app](https://castbay.app)
+- **Twitter / X**：关注 [@weenas_studio](https://x.com/weenas_studio) 获取版本更新与公告。
+- **问题反馈**：[GitHub Issues](https://github.com/weenas/castbay/issues) · [Discussions](https://github.com/weenas/castbay/discussions)
+- **支持项目**：如果这个项目对你有帮助，欢迎点亮 Star 支持！
 
 ## 致谢
 
@@ -211,10 +175,6 @@ npm test           # 运行 CI 中对 Worker /api/stats 的检查
 - [LRCLIB](https://lrclib.net)：同步歌词
 - Android 开源项目（AOSP）：基础平台
 
-## 免责声明
-
-本项目与 Apple Inc. 或 Google LLC 无关，也未获得其认可。AirPlay、iPhone、iPad 和 Mac 是 Apple Inc. 的商标；Android TV 和 Google TV 是 Google LLC 的商标。
-
 ## Star 历史
 
 <a href="https://www.star-history.com/?repos=weenas%2Fcastbay&type=date&legend=top-left">
@@ -224,3 +184,11 @@ npm test           # 运行 CI 中对 Worker /api/stats 的检查
    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=weenas/castbay&type=date&legend=top-left" />
  </picture>
 </a>
+
+## 免责声明
+
+本项目与 Apple Inc. 或 Google LLC 无关，也未获得其认可。AirPlay、iPhone、iPad 和 Mac 是 Apple Inc. 的商标；Android TV 和 Google TV 是 Google LLC 的商标。
+
+## 许可证
+
+本项目采用 GNU 通用公共许可证第 3 版（GPL-3.0），详见 [LICENSE](LICENSE)。第三方库许可声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
