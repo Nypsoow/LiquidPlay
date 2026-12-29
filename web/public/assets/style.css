@@ -66,7 +66,7 @@ img { max-width: 100%; display: block; }
 .top .wrap { display: flex; align-items: center; gap: 28px; height: 84px; }
 /* A single-language wordmark; its fonts aren't on every system. */
 .brand { display: flex; align-items: center; }
-.brand img { width: 250px; height: 60px; object-fit: contain; }
+.brand img { width: 250px; height: auto; }
 .nav { display: flex; gap: 22px; margin-left: auto; }
 .nav a { color: var(--text-2); font-size: 15px; white-space: nowrap; }
 .nav a:hover { color: var(--text); text-decoration: none; }
@@ -322,7 +322,7 @@ footer .links a.social-link { display: inline-flex; align-items: center; gap: 5p
 @media (max-width: 720px) {
   .top:not(.menu-open) .nav { display: none; }
   .top .wrap { gap: 12px; height: 72px; }
-  .brand img { width: 200px; height: 48px; } /* leaves room for the language button on phones */
+  .brand img { width: 200px; height: auto; } /* leaves room for the language button on phones */
   .theme { margin-left: auto; }
   .hero .wrap { padding-top: 72px; padding-bottom: 96px; }
   .hero::after { background: linear-gradient(0deg, var(--bg) 0%, rgba(var(--veil), 0.85) 60%, rgba(var(--veil), 0.7) 100%); }
@@ -386,6 +386,7 @@ footer .links a.social-link { display: inline-flex; align-items: center; gap: 5p
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
+.devices { max-width: var(--max); }
 .devices .lead { color: var(--text-2); margin: 0 0 22px; }
 .devices-summary {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -409,7 +410,12 @@ footer .links a.social-link { display: inline-flex; align-items: center; gap: 5p
   padding: 16px; border-radius: 12px; background: var(--card);
   border: 1px solid var(--card-border); color: var(--text-2);
 }
-.devices-table-wrap { overflow-x: auto; margin-top: 12px; }
+.devices-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 12px; max-width: 100%; }
+.devices-table-wrap table { display: table; width: 100%; min-width: 700px; }
+.devices-table-wrap thead { display: table-header-group; }
+.devices-table-wrap tbody { display: table-row-group; }
+.devices-table-wrap tr { display: table-row; }
+.devices-table-wrap th, .devices-table-wrap td { display: table-cell; white-space: nowrap; }
 .devices-other-row td { color: var(--text-2); font-style: italic; }
 .devices-optin {
   margin-top: 20px; padding: 16px 20px; border-radius: 12px;

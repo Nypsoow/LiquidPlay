@@ -176,8 +176,8 @@ function renderPage(pageTemplate, { lang, page, title, description, extraHead = 
 
   const brandWordmark =
     lang === 'zh'
-      ? '<img class="wm-dark" src="/assets/wordmark-zh-dark@2x.png?v=4" srcset="/assets/wordmark-zh-dark@2x.png?v=4 2x, /assets/wordmark-zh-dark@3x.png?v=4 3x" alt="映湾投屏" width="250" height="64"><img class="wm-light" src="/assets/wordmark-zh-light@2x.png?v=4" srcset="/assets/wordmark-zh-light@2x.png?v=4 2x, /assets/wordmark-zh-light@3x.png?v=4 3x" alt="映湾投屏" width="250" height="64">'
-      : '<img class="wm-dark" src="/assets/wordmark-en-dark@2x.png?v=4" srcset="/assets/wordmark-en-dark@2x.png?v=4 2x, /assets/wordmark-en-dark@3x.png?v=4 3x" alt="CastBay" width="250" height="64"><img class="wm-light" src="/assets/wordmark-en-light@2x.png?v=4" srcset="/assets/wordmark-en-light@2x.png?v=4 2x, /assets/wordmark-en-light@3x.png?v=4 3x" alt="CastBay" width="250" height="64">';
+      ? '<img class="wm-dark" src="/assets/wordmark-zh-dark@2x.png?v=4" srcset="/assets/wordmark-zh-dark@2x.png?v=4 2x, /assets/wordmark-zh-dark@3x.png?v=4 3x" alt="映湾投屏" width="250" height="60"><img class="wm-light" src="/assets/wordmark-zh-light@2x.png?v=4" srcset="/assets/wordmark-zh-light@2x.png?v=4 2x, /assets/wordmark-zh-light@3x.png?v=4 3x" alt="映湾投屏" width="250" height="60">'
+      : '<img class="wm-dark" src="/assets/wordmark-en-dark@2x.png?v=4" srcset="/assets/wordmark-en-dark@2x.png?v=4 2x, /assets/wordmark-en-dark@3x.png?v=4 3x" alt="CastBay" width="250" height="60"><img class="wm-light" src="/assets/wordmark-en-light@2x.png?v=4" srcset="/assets/wordmark-en-light@2x.png?v=4 2x, /assets/wordmark-en-light@3x.png?v=4 3x" alt="CastBay" width="250" height="60">';
 
   return renderTemplate(pageTemplate, {
     htmlLang: s.htmlLang,
@@ -206,7 +206,7 @@ function renderPage(pageTemplate, { lang, page, title, description, extraHead = 
     otherLangLabel: strings[other].label,
     menuLabel: s.menu,
     body,
-    copyright: lang === 'en' ? '<div>© 2026 CastBay · Yingwan</div>' : '<div>© 2026 映湾投屏 · 映湾科技</div>',
+    copyright: lang === 'en' ? '<div>© 2026 CastBay · Weenas</div>' : '<div>© 2026 映湾投屏 · 映湾科技</div>',
     trademarks: s.trademarks,
     footerLinks: footerLinks
       .map(({ href, text, icon, ariaLabel }) =>
@@ -385,11 +385,19 @@ function renderDevicesHtml(lang, stats) {
     if (maxScreen) return zh ? `${escapeHtml(maxScreen)}（屏幕）` : `${escapeHtml(maxScreen)} (screen)`;
     return '—';
   };
-  const formatRate = (rate, castCount, failCount) => {
-    if (rate == null || (castCount ?? 0) + (failCount ?? 0) === 0) return '—';
-    const total = (castCount ?? 0) + (failCount ?? 0);
-    return zh ? `${rate}%（${total} 次）` : `${rate}% (${total})`;
+  const deviceTypeLabels = zh
+    ? { tv: 'TV / 盒子', car: '车机', tablet: '平板', other: '其他' }
+    : { tv: 'TV / Box', car: 'Car', tablet: 'Tablet', other: 'Other' };
+  const formatDeviceType = (dt) => escapeHtml(deviceTypeLabels[dt] || deviceTypeLabels.other);
+  const formatOtherTypes = (types) => {
+    if (!Array.isArray(types) || !types.length) return '—';
+    const mapped = [...new Set(types.map((t) => deviceTypeLabels[t] || deviceTypeLabels.other))];
+    return escapeHtml(mapped.join(zh ? '、' : ', '));
   };
+  const formatProtocols = (protocols) =>
+    Array.isArray(protocols) && protocols.length ? escapeHtml(protocols.join(', ')) : '—';
+  const formatCodec = (codec) => (codec ? escapeHtml(codec) : '—');
+  const formatApp = (app) => (app ? escapeHtml(app) : '—');
 
   const testedRows = TESTED_DEVICES.map((d) => {
     const search = `${d.maker} ${d.model} ${d.android} ${d.maxMirror} ${d.status[lang]}`.toLowerCase();
@@ -405,25 +413,34 @@ function renderDevicesHtml(lang, stats) {
     const androidText = Array.isArray(m.androidVersions) && m.androidVersions.length
       ? m.androidVersions.join(', ')
       : '—';
+    const typeText = formatDeviceType(m.deviceType);
+    const protocolsText = formatProtocols(m.protocols);
     const mirrorText = formatMirror(m.maxMirror, m.maxScreen);
-    const rateText = formatRate(m.successRate, m.castCount, m.failCount);
-    const search = `${m.maker} ${m.model} ${androidText} ${mirrorText}`.toLowerCase();
+    const codecText = formatCodec(m.maxCodec);
+    const appText = formatApp(m.latestApp);
+    const search = `${m.maker} ${m.model} ${typeText} ${protocolsText} ${mirrorText} ${codecText} ${androidText} ${appText}`.toLowerCase();
     return `<tr data-device-row data-search="${escapeHtml(search)}">
       <td><strong>${escapeHtml(m.maker)}</strong> ${escapeHtml(m.model)}</td>
+      <td>${typeText}</td>
       <td>${Number(m.installs) || 0}</td>
-      <td>${rateText}</td>
+      <td>${protocolsText}</td>
       <td>${mirrorText}</td>
+      <td>${codecText}</td>
       <td>${escapeHtml(androidText)}</td>
+      <td>${appText}</td>
     </tr>`;
   }).join('\n');
 
   const otherRow = other && other.modelCount > 0
     ? `<tr class="devices-other-row" data-device-row data-search="${zh ? '其他 other' : 'other'}">
       <td>${zh ? `其他（${other.modelCount} 个小样本型号合并）` : `Other (${other.modelCount} models merged)`}</td>
+      <td>${formatOtherTypes(other.deviceTypes)}</td>
       <td>${Number(other.installs) || 0}</td>
-      <td>${formatRate(other.successRate, other.castCount, other.failCount)}</td>
+      <td>${formatProtocols(other.protocols)}</td>
       <td>${formatMirror(other.maxMirror, other.maxScreen)}</td>
+      <td>${formatCodec(other.maxCodec)}</td>
       <td>—</td>
+      <td>${formatApp(other.latestApp)}</td>
     </tr>`
     : '';
 
@@ -490,10 +507,13 @@ function renderDevicesHtml(lang, stats) {
         <thead>
           <tr>
             <th>${zh ? '厂商 / 型号' : 'Maker / Model'}</th>
+            <th>${zh ? '设备类型' : 'Type'}</th>
             <th>${zh ? '装机数' : 'Installs'}</th>
-            <th>${zh ? '投屏成功率' : 'Success rate'}</th>
+            <th>${zh ? '支持协议' : 'Protocols'}</th>
             <th>${zh ? '最高镜像规格' : 'Max mirroring'}</th>
+            <th>${zh ? '最高镜像编码' : 'Max codec'}</th>
             <th>${zh ? 'Android 版本' : 'Android'}</th>
+            <th>${zh ? '最近活跃版本' : 'Latest version'}</th>
           </tr>
         </thead>
         <tbody>
