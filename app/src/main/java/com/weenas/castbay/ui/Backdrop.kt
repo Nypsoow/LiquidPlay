@@ -19,10 +19,10 @@ object Backdrop {
     private const val PASSES = 3
     /** Only the middle of the cover: its edges are often borders or text. */
     private const val CROP = 0.7f
-    private const val SATURATION = 1.5f
+    private const val SATURATION = 1.0f
     /** The veil over an average cover, and the most it gets over a bright one. */
-    const val MIN_VEIL = 0.35f
-    const val MAX_VEIL = 0.65f
+    const val MIN_VEIL = 0.40f
+    const val MAX_VEIL = 0.60f
 
     /** The backdrop for the encoded [cover], or null if it can't be decoded. */
     fun fromCover(cover: ByteArray): Result? {
@@ -67,7 +67,7 @@ object Backdrop {
 
     /** A light veil for most covers, darker as they get brighter (white text sits on top). */
     fun veilFor(luminance: Float): Float =
-        (MIN_VEIL + (luminance - 0.45f).coerceAtLeast(0f) * 0.6f).coerceAtMost(MAX_VEIL)
+        (MIN_VEIL + luminance.coerceIn(0f, 1f) * (MAX_VEIL - MIN_VEIL))
 
     /** Random grey noise, tiled faintly over the backdrop to hide banding. */
     fun grain(size: Int = 128, seed: Long = 7): Bitmap {

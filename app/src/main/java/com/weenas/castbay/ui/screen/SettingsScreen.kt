@@ -146,7 +146,7 @@ fun SettingsScreen(
                 Box(Modifier.weight(1f)) { pages() }
             } else {
                 Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.width(208.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(Modifier.width((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * .24f).dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text(stringResource(R.string.settings), fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
                         CrystalSurface(Modifier.fillMaxWidth()) {
                             Column(
@@ -480,8 +480,8 @@ fun <T> ChoiceSetting(
     modifier: Modifier = Modifier,
     onSelected: (T) -> Unit
 ) {
-    SettingLine(label) {
-        SegmentedChoice(value, choices, display, modifier, onSelected)
+    SettingLine(label, stacked = true) {
+        SegmentedChoice(value, choices, display, modifier, onSelected, wrap = true)
     }
 }
 
@@ -507,12 +507,13 @@ fun DeviceNameSetting(
     var showCustomDialog by remember { mutableStateOf(false) }
 
     Column(modifier = modifier) {
-        SettingLine(stringResource(R.string.setting_device_name)) {
+        SettingLine(stringResource(R.string.setting_device_name), stacked = true) {
             SegmentedChoice(
                 value = selectedOption,
                 choices = DeviceNameOption.entries,
                 display = { stringResource(it.labelRes) },
                 compact = true,
+                wrap = true,
                 onSelected = { option ->
                     val key = option.key
                     if (key == null) {
@@ -765,12 +766,14 @@ fun SwitchSetting(label: String, checked: Boolean, modifier: Modifier = Modifier
  * go below it (scrolling sideways if they're still too wide), so the name isn't squeezed.
  */
 @Composable
-private fun SettingLine(label: String, control: @Composable () -> Unit) {
-    if (isNarrowScreen()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+private fun SettingLine(label: String, stacked: Boolean = false, control: @Composable () -> Unit) {
+    if (stacked || isNarrowScreen()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+            .clip(RoundedCornerShape(13.dp)).background(Palette.Fill)
+            .border(1.dp, Palette.Hairline, RoundedCornerShape(13.dp)).padding(13.dp)) {
             Text(label, color = Color.White, fontSize = 18.sp)
             Spacer(modifier = Modifier.height(8.dp))
-            Box(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { control() }
+            Box(modifier = Modifier.fillMaxWidth()) { control() }
         }
         return
     }

@@ -544,13 +544,13 @@ private fun HomeScreen(viewModel: AirPlayViewModel, showNotice: Boolean = true, 
 
 @Composable
 private fun NetworkCard(label: Int, value: String, icon: ImageVector) {
-    CrystalSurface(Modifier.width(220.dp), radius = 19.dp) {
-        Row(Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
+    CrystalSurface(Modifier.width(245.dp), radius = 21.dp) {
+        Row(Modifier.padding(horizontal = 17.dp, vertical = 15.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = Palette.Blue, modifier = Modifier.size(28.dp))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(label), color = Palette.SecondaryLabel, fontSize = 13.sp)
-                Text(value, maxLines = 1, modifier = Modifier.marquee(), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(label), color = Palette.SecondaryLabel, fontSize = 15.sp)
+                Text(value, maxLines = 1, modifier = Modifier.marquee(), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -1128,24 +1128,6 @@ private fun MediaButton(
                 scaleX = scale
                 scaleY = scale
             }
-            // The focused button alone glows, so there is only ever one highlight on screen.
-            // Drawn behind (and beyond) the button without taking layout space.
-            .then(
-                if (focused) {
-                    Modifier.drawBehind {
-                        drawCircle(
-                            Brush.radialGradient(
-                                listOf(MUSIC_ACCENT.copy(alpha = 0.45f), Color.Transparent),
-                                center = center,
-                                radius = this.size.minDimension * 0.85f
-                            ),
-                            radius = this.size.minDimension * 0.85f
-                        )
-                    }
-                } else {
-                    Modifier
-                }
-            )
             .clip(if (primary) CircleShape else RoundedCornerShape(15.dp))
             .background(if (focused || primary) Palette.Focus else Palette.Glass)
             .then(
@@ -1200,16 +1182,8 @@ internal fun MusicBackdrop(coverArt: ByteArray?) {
         }
     }
     // Light over most covers, darker over bright ones, so white text stays readable.
-    val veil by animateFloatAsState(backdrop?.veil ?: FALLBACK_VEIL, tween(BACKDROP_FADE_MS), label = "veil")
-    Box(
-        Modifier.fillMaxSize().background(
-            Brush.horizontalGradient(listOf(Palette.Background.copy(alpha = veil * 0.85f),
-                Palette.Background.copy(alpha = veil), Color(0xFF101A29).copy(alpha = 0.92f)))
-        )
-    )
-    // A faint grain keeps the wide, smooth gradients from showing bands on 8-bit panels.
-    val grain = remember { ShaderBrush(ImageShader(Backdrop.grain().asImageBitmap(), TileMode.Repeated, TileMode.Repeated)) }
-    Box(modifier = Modifier.fillMaxSize().background(grain, alpha = GRAIN_ALPHA))
+    val veil = animateFloatAsState(backdrop?.veil ?: FALLBACK_VEIL, tween(BACKDROP_FADE_MS), label = "veil")
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = veil.value)) })
 }
 
 private const val BACKDROP_FADE_MS = 700

@@ -38,8 +38,8 @@ jobs:
           echo "CASTBAY_KEYSTORE_PASSWORD=$password" >> "$GITHUB_ENV"
           echo "CASTBAY_KEY_PASSWORD=$password" >> "$GITHUB_ENV"
           echo 'CASTBAY_KEY_ALIAS=liquidplay-test' >> "$GITHUB_ENV"
-      - name: Build optimized release and receiver test
-        run: ./gradlew :app:assembleStandardRelease :app:testStandardDebugUnitTest --tests com.weenas.castbay.service.DeviceNameTest -PliquidplayPerformance=true --stacktrace
+      - name: Build optimized release and visual test package
+        run: ./gradlew :app:assembleStandardRelease :app:assembleStandardDebug :app:testStandardDebugUnitTest --tests com.weenas.castbay.service.DeviceNameTest --tests com.weenas.castbay.ui.BackdropTest -PliquidplayPerformance=true --stacktrace
       - name: Verify test APK
         run: |
           apk=app/build/outputs/apk/standard/release/app-standard-release.apk
@@ -55,4 +55,42 @@ jobs:
           name: LiquidPlay-performance-release
           path: ${{ runner.temp }}/liquidplay-performance.apk
           if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: LiquidPlay-visual-test
+          path: app/build/outputs/apk/standard/debug/app-standard-debug.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  visual-check:
+    needs: release-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: LiquidPlay-visual-test
+          path: apk
+      - name: Enable the isolated Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture the five screens on an isolated emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 31
+          arch: x86_64
+          target: google_apis
+          profile: pixel_tablet
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 tools/ci/liquidplay-ui.py apk/app-standard-debug.apk screenshots
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: LiquidPlay-polish-screenshots
+          path: screenshots/
+          if-no-files-found: warn
           retention-days: 7

@@ -18,24 +18,29 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.weenas.castbay.R
 
-/** Graphite surfaces, silver text and a glacier-blue accent for LiquidPlay. */
+/** Obsidian, Midnight, Graphite, Silver and Pearl. */
 object Palette {
-    val Background = Color(0xFF101721)
-    val Label = Color(0xFFFFFFFF)
-    val SecondaryLabel = Color(0xFFC3D1E2)
-    val TertiaryLabel = Color(0xFF8DA0B7)
-    val Glass = Color(0xDB1D2B3C)
-    val Fill = Color(0x248FAFCC)
-    val FillStrong = Color(0x438FAFCC)
-    val Hairline = Color(0x38CBE5FF)
+    val Obsidian = Color(0xFF080C14)
+    val Midnight = Color(0xFF111B2B)
+    val Graphite = Color(0xFF252D39)
+    val Silver = Color(0xFFB8C8D9)
+    val Pearl = Color(0xFFF5F5F7)
+    val Background = Obsidian
+    val Label = Pearl
+    val SecondaryLabel = Silver
+    val TertiaryLabel = Silver.copy(alpha = .65f)
+    val Glass = Color.White.copy(alpha = .08f)
+    val Fill = Color.White.copy(alpha = .06f)
+    val FillStrong = Color.White.copy(alpha = .14f)
+    val Hairline = Color.White.copy(alpha = .18f)
     val Green = Color(0xFF30D158)
-    val Orange = Color(0xFFB3D8F4)
+    val Orange = Silver
     val Red = Color(0xFFFF453A)
-    val Blue = Color(0xFF9AD9FF)
+    val Blue = Silver
 
     /** tvOS draws a focused control as a near-white plate with dark content. */
-    val Focus = Color(0xFFE2F4FF)
-    val OnFocus = Color(0xFF132435)
+    val Focus = Pearl
+    val OnFocus = Obsidian
 }
 
 object Motion {

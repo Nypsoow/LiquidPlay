@@ -47,11 +47,11 @@ fun CrystalSurface(
     content: @Composable BoxScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(radius)
-    val wash = if (highlighted) listOf(Color(0xBD358CC6), Color(0x70235396))
-        else listOf(Color(0x544C6886), Color(0x421C2B3E))
+    val wash = if (highlighted) listOf(Color.White.copy(alpha = .14f), Color.White.copy(alpha = .10f))
+        else listOf(Color.White.copy(alpha = .10f), Color.White.copy(alpha = .06f))
     Box(
         modifier.clip(shape).background(Brush.linearGradient(wash))
-            .border(1.dp, if (highlighted) Palette.Blue else Palette.Hairline, shape),
+            .border(if (highlighted) 2.dp else 1.dp, if (highlighted) Palette.Pearl else Palette.Hairline, shape),
         contentAlignment = contentAlignment,
         content = content
     )
@@ -94,11 +94,11 @@ fun CrystalToggle(checked: Boolean, label: String, modifier: Modifier = Modifier
         modifier.crystalFocus { focused = it }.semantics { contentDescription = label }
             .toggleable(checked, role = Role.Switch, onValueChange = onChanged)
             .size(50.dp, 28.dp).clip(shape)
-            .background(if (checked) Color(0xFF2688C8) else Color(0xFF394C61))
+            .background(if (checked) Palette.Silver else Palette.Graphite)
             .border(if (focused) 2.dp else 1.dp, if (focused) Palette.Focus else Palette.Hairline, shape)
             .padding(3.dp),
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
-    ) { Box(Modifier.size(22.dp).background(Color.White, CircleShape)) }
+    ) { Box(Modifier.size(22.dp).background(if (checked) Palette.Pearl else Palette.Silver, CircleShape)) }
 }
 
 @Composable
@@ -127,11 +127,11 @@ fun CrystalProgressBar(progress: Float, modifier: Modifier = Modifier, white: Bo
         val y = size.height / 2f
         val value = progress.coerceIn(0f, 1f)
         val cap = androidx.compose.ui.graphics.StrokeCap.Round
-        drawLine(Color(0x708BA1B8), Offset(3.dp.toPx(), y), Offset(width - 3.dp.toPx(), y), 5.dp.toPx(), cap)
+        drawLine(Color.White.copy(alpha = .25f), Offset(3.dp.toPx(), y), Offset(width - 3.dp.toPx(), y), 5.dp.toPx(), cap)
         if (value > 0) {
             val x = (width - 6.dp.toPx()) * value + 3.dp.toPx()
             drawLine(
-                Brush.horizontalGradient(if (white) listOf(Color.White, Palette.Focus) else listOf(Color(0xFF16BCF4), Palette.Focus)),
+                Brush.horizontalGradient(listOf(Palette.Silver, Palette.Pearl)),
                 Offset(3.dp.toPx(), y), Offset(x, y), 5.dp.toPx(), cap
             )
             drawCircle(Palette.Focus, 4.dp.toPx(), Offset(x, y))
@@ -162,7 +162,7 @@ fun CrystalBackdrop(modifier: Modifier = Modifier) {
 private fun DrawScope.drawCrystalBackdrop() {
         val w = size.width
         val h = size.height
-        drawRect(Brush.linearGradient(listOf(Color(0xFF050A13), Color(0xFF13273D), Color(0xFF070D18))))
+        drawRect(Brush.linearGradient(listOf(Palette.Obsidian, Palette.Midnight, Palette.Obsidian)))
         val upper = Path().apply {
             moveTo(w * .64f, 0f)
             cubicTo(w * .71f, h * .33f, w * .82f, h * .44f, w, h * .50f)
@@ -183,15 +183,15 @@ private fun DrawScope.drawCrystalBackdrop() {
             lineTo(0f, h)
             close()
         }
-        drawPath(upperGlass, Brush.linearGradient(listOf(Color(0x74346292), Color(0xFF080F1A))))
+        drawPath(upperGlass, Brush.linearGradient(listOf(Color(0x70556880), Palette.Obsidian), Offset(w * .65f, 0f), Offset(w, h * .55f)))
         drawPath(lowerGlass, Brush.linearGradient(
-            listOf(Color(0x902C567E), Color(0xFF080F1A)), Offset(w * .25f, h * .65f), Offset(w, h)
+            listOf(Color(0x80526780), Palette.Obsidian), Offset(w * .25f, h * .65f), Offset(w, h)
         ))
         listOf(upper, lower).forEach { path ->
-            val light = Brush.linearGradient(listOf(Color.Transparent, Color(0xCB79B5EC), Color(0x405386B7)))
-            drawPath(path, light, alpha = .10f, style = Stroke(28.dp.toPx()))
-            drawPath(path, light, alpha = .17f, style = Stroke(9.dp.toPx()))
-            drawPath(path, light, alpha = .75f, style = Stroke(1.3.dp.toPx()))
+            val light = Brush.linearGradient(listOf(Color.Transparent, Color(0xAAB8C8D9), Color(0x30556680)))
+            drawPath(path, light, alpha = .09f, style = Stroke(36.dp.toPx()))
+            drawPath(path, light, alpha = .16f, style = Stroke(12.dp.toPx()))
+            drawPath(path, light, alpha = .55f, style = Stroke(1.3.dp.toPx()))
         }
-        drawRect(Brush.radialGradient(listOf(Color(0x3B4D91C9), Color.Transparent), Offset(w * .82f, h * .58f), w * .44f))
+        drawRect(Brush.radialGradient(listOf(Color(0x225A708A), Color.Transparent), Offset(w * .82f, h * .58f), w * .44f))
 }

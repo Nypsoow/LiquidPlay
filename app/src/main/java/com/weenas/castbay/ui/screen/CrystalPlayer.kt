@@ -116,7 +116,8 @@ internal fun AudioPlayback(
                 } else false
             }
     ) {
-        CrystalBackdrop()
+        if (song.coverArt == null) CrystalBackdrop()
+        else Box(Modifier.fillMaxSize().background(Palette.Obsidian))
         MusicBackdrop(song.coverArt)
         if (karaoke) Box(Modifier.align(Alignment.TopStart).size(1.dp).focusRequester(hiddenFocus).focusable())
         Column(Modifier.fillMaxSize().padding(horizontal = margin, vertical = if (short) 13.dp else 20.dp)) {
@@ -131,12 +132,21 @@ internal fun AudioPlayback(
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (mode == CrystalPlayerMode.PLAYER) {
                                 CrystalPlayerMode.entries.drop(1).forEach { item ->
-                                    CrystalButton(onClick = { onMode(item) }) { Text(stringResource(item.label)) }
+                                    CrystalButton(onClick = { onMode(item) }, modifier = Modifier.heightIn(min = 48.dp), radius = 20.dp) { ModeLabel(item) }
                                 }
                             } else {
-                                CrystalNavigation(CrystalPlayerMode.entries, mode, { stringResource(it.label) }, onMode)
+                                CrystalSurface(radius = 28.dp) {
+                                    Row(Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        CrystalPlayerMode.entries.forEach { item ->
+                                            CrystalButton(onClick = { onMode(item) }, selected = item == mode, radius = 24.dp) { ModeLabel(item) }
+                                        }
+                                    }
+                                }
                             }
-                            CrystalButton(onClick = onSettings) { Text(stringResource(R.string.settings)) }
+                            CrystalButton(onClick = onSettings, modifier = Modifier.heightIn(min = 48.dp), radius = 20.dp) {
+                                Icon(MediaIcons.Settings, null, Modifier.size(23.dp), tint = Palette.Pearl)
+                                Text(stringResource(R.string.settings), fontSize = 17.sp)
+                            }
                         }
                     }
                 }
@@ -234,6 +244,17 @@ internal fun AudioPlayback(
     }
 }
 
+@Composable
+private fun ModeLabel(mode: CrystalPlayerMode) {
+    val icon = when (mode) {
+        CrystalPlayerMode.PLAYER -> MediaIcons.Play
+        CrystalPlayerMode.LYRICS -> MediaIcons.Lyrics
+        CrystalPlayerMode.KARAOKE -> MediaIcons.Microphone
+    }
+    Icon(icon, null, Modifier.size(23.dp), tint = Palette.Pearl)
+    Text(stringResource(mode.label), fontSize = 17.sp)
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CrystalTrack(song: NowPlaying, size: Int) {
@@ -289,7 +310,7 @@ private fun CrystalLyrics(lyrics: Lyrics?, position: State<Double>, karaoke: Boo
     val motion = if (LocalReducedMotion.current) 0 else 220
     AnimatedContent(
         current,
-        modifier = Modifier.fillMaxWidth().clipToBounds(),
+        modifier = if (karaoke) Modifier.fillMaxSize().clipToBounds() else Modifier.fillMaxWidth().clipToBounds(),
         transitionSpec = {
             val direction = if (targetState >= initialState) 1 else -1
             (fadeIn(tween(motion)) + slideInVertically(tween(motion)) { direction * it / 7 }) togetherWith
@@ -297,33 +318,42 @@ private fun CrystalLyrics(lyrics: Lyrics?, position: State<Double>, karaoke: Boo
         },
         label = "lyric lines"
     ) { index ->
-        val range = when {
-            short -> -1..1
-            karaoke -> -1..2
-            else -> -2..2
-        }
-        Column(horizontalAlignment = if (karaoke) Alignment.CenterHorizontally else Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(if (short) 2.dp else 5.dp)) {
-            for (relative in range) {
+        val lineContent: @Composable (Int) -> Unit = { relative ->
                 val active = relative == 0
                 val line = lyrics.lines.getOrNull(index + relative)?.text.orEmpty()
                 val font = when {
-                    active && karaoke -> if (short) 33 else 49
-                    karaoke -> if (short) 21 else 29
-                    active -> if (short) 22 else 30
-                    else -> if (short) 17 else 22
+                    active && karaoke -> if (short) 38 else 58
+                    karaoke -> if (short) 25 else 36
+                    active -> if (short) 29 else 39
+                    else -> if (short) 22 else 29
                 }
                 val content: @Composable () -> Unit = {
                     Text(
                         line.ifEmpty { " " }, fontSize = font.sp, lineHeight = (font + 5).sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         color = Color.White.copy(alpha = if (active) 1f else if (kotlin.math.abs(relative) == 1) .56f else .31f),
-                        maxLines = 1, textAlign = if (karaoke) TextAlign.Center else TextAlign.Start,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).basicMarquee()
+                        maxLines = 2, textAlign = if (karaoke) TextAlign.Center else TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)
                     )
                 }
                 if (active && !karaoke) CrystalSurface(Modifier.fillMaxWidth(), highlighted = true) { content() }
                 else content()
+        }
+        if (karaoke) {
+            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                val spacing = minOf(maxHeight / 4.5f, 90.dp)
+                for (relative in -1..2) {
+                    if (lyrics.lines.getOrNull(index + relative)?.text?.isNotBlank() == true) {
+                        Box(Modifier.fillMaxWidth().offset(y = spacing * relative.toFloat())) { lineContent(relative) }
+                    }
+                }
+            }
+        } else {
+            Column(horizontalAlignment = Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 13.dp)) {
+                for (relative in (if (short) -1..1 else -2..2)) {
+                    if (lyrics.lines.getOrNull(index + relative)?.text?.isNotBlank() == true) lineContent(relative)
+                }
             }
         }
     }

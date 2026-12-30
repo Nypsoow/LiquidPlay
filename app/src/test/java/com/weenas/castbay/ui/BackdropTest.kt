@@ -41,9 +41,9 @@ class BackdropTest {
     }
 
     @Test
-    fun darkensTheVeilOnlyForBrightBackdrops() {
-        assertEquals(Backdrop.MIN_VEIL, Backdrop.veilFor(0.3f), 0.001f)
-        assertEquals(Backdrop.MIN_VEIL, Backdrop.veilFor(0.45f), 0.001f)
+    fun darkensTheVeilAccordingToBackdropLuminance() {
+        assertEquals(Backdrop.MIN_VEIL, Backdrop.veilFor(0f), 0.001f)
+        assertTrue(Backdrop.veilFor(0.3f) < Backdrop.veilFor(0.45f))
         assertTrue(Backdrop.veilFor(0.7f) > Backdrop.MIN_VEIL)
         assertEquals(Backdrop.MAX_VEIL, Backdrop.veilFor(1f), 0.001f)
         assertEquals(1f, Backdrop.averageLuminance(IntArray(4) { 0xFFFFFFFF.toInt() }), 0.01f)

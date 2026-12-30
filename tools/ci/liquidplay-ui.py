@@ -55,7 +55,8 @@ def main():
     screenshots.mkdir(parents=True, exist_ok=True)
     package = "com.weenas.castbay.debug"
     adb("shell", "wm", "size", "1920x1080")
-    adb("shell", "wm", "density", "320")
+    # Keep the smallest width above the app's 600 dp TV/tablet gate at 1080p.
+    adb("shell", "wm", "density", "240")
     adb("install", "-r", apk)
     # Configure the test install only, without enabling telemetry or storing playback credentials.
     adb("shell", "run-as", package, "mkdir", "-p", "shared_prefs")
