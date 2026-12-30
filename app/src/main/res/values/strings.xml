@@ -399,4 +399,13 @@
     <string name="setting_notification_revival_note">Lets Android restart the receiver if the TV stops it during standby. Used only for recovery; CastBay never reads notification content. Does not affect casting when access is off.</string>
     <string name="setting_notification_revival_open">Notification access settings</string>
     <string name="setting_notification_revival_unavailable">Notification access settings are unavailable on this TV.</string>
+    <string name="crystal_receiver">AIRPLAY RECEIVER</string>
+    <string name="crystal_receiver_ready">Ready to receive</string>
+    <string name="crystal_cast_hint">Cast content from an iPhone, iPad or Mac.</string>
+    <string name="crystal_receiver_name">Receiver name</string>
+    <string name="crystal_playback">Playback</string>
+    <string name="crystal_lyrics">Lyrics</string>
+    <string name="crystal_karaoke">Karaoke</string>
+    <string name="crystal_no_synced_lyrics">No synchronized lyrics available.</string>
+    <string name="crystal_back_to_player">Back to playback</string>
 </resources>

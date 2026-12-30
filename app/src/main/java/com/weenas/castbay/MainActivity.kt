@@ -1,7 +1,6 @@
 package com.weenas.castbay
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -33,8 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,7 +44,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.weenas.castbay.service.AppLanguage
-import com.weenas.castbay.ui.LocalBackgroundImage
 import com.weenas.castbay.ui.timedMeasure
 import com.weenas.castbay.ui.timedComposition
 import com.weenas.castbay.ui.BrowserCastRequestDialog
@@ -176,19 +172,6 @@ class MainActivity : ComponentActivity() {
             "CastBayStartup",
             "activity stage=setContent.begin elapsed=${SystemClock.elapsedRealtime() - activityStartedAt}ms"
         )
-        val backgroundImageState = mutableStateOf<ImageBitmap?>(null)
-        lifecycleScope.launch {
-            val imageLookupStartedAt = SystemClock.elapsedRealtimeNanos()
-            val backgroundImage = withContext(Dispatchers.IO) {
-                BitmapFactory.decodeResource(resources, R.drawable.splash_image)?.asImageBitmap()
-            }
-            backgroundImageState.value = backgroundImage
-            com.weenas.castbay.util.Log.i(
-                "CastBayStartup",
-                "activity stage=splash-image.ready elapsed=${SystemClock.elapsedRealtime() - activityStartedAt}ms " +
-                    "decode=${(SystemClock.elapsedRealtimeNanos() - imageLookupStartedAt) / 1_000_000}ms"
-            )
-        }
         setContent {
             SideEffect {
                 if (!firstCompositionLogged) {
@@ -199,10 +182,8 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
-            CompositionLocalProvider(LocalBackgroundImage provides backgroundImageState.value) {
-                CastBayTheme {
-                    timedComposition("screens.root") { Screens(window) }
-                }
+            CastBayTheme {
+                timedComposition("screens.root") { Screens(window) }
             }
         }
         com.weenas.castbay.util.Log.i(

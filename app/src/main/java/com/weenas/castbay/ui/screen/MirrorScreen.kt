@@ -38,14 +38,16 @@ import com.weenas.castbay.service.StatsFormat
 import com.weenas.castbay.service.Lyrics
 import com.weenas.castbay.service.LyricsResult
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import com.weenas.castbay.BuildConfig
 import com.weenas.castbay.R
 import com.weenas.castbay.ui.AppBackground
-import com.weenas.castbay.ui.BrandTitle
-import com.weenas.castbay.ui.CastingBadge
+import com.weenas.castbay.ui.CrystalButton
+import com.weenas.castbay.ui.CrystalSurface
+import androidx.compose.ui.res.painterResource
 import com.weenas.castbay.ui.VolumeIndicator
 import com.weenas.castbay.ui.Backdrop
 import androidx.compose.ui.draw.shadow
@@ -62,7 +64,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
-import com.weenas.castbay.ui.LocalBackgroundImage
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -162,6 +163,7 @@ fun MirrorScreen(viewModel: AirPlayViewModel) {
             onDispose { view.keepScreenOn = false }
         }
         var menuOpen by remember(kind) { mutableStateOf(false) }
+        var playerMode by rememberSaveable(stream.sender, kind) { mutableStateOf(CrystalPlayerMode.PLAYER) }
         // Where the quick menu is, so a tap on it doesn't count as a tap on the picture.
         var menuBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
         // The playing content takes D-pad focus, and gets it back when the quick menu closes.
@@ -191,10 +193,11 @@ fun MirrorScreen(viewModel: AirPlayViewModel) {
         // Lyrics for the music screen (here, as the screen saver needs to know whether any are showing).
         val song = stream.nowPlaying
         // Waits a moment before looking up: the length usually arrives after the title.
-        val lyrics by produceState<LyricsLookup>(LyricsLookup.Pending, kind, settings.showLyrics, song.title, song.artist, song.durationSec.toInt()) {
+        val wantsLyrics = settings.showLyrics || playerMode != CrystalPlayerMode.PLAYER
+        val lyrics by produceState<LyricsLookup>(LyricsLookup.Pending, kind, wantsLyrics, song.title, song.artist, song.durationSec.toInt()) {
             value = LyricsLookup.Pending
             val title = song.title
-            if (kind != StreamKind.AUDIO || !settings.showLyrics) return@produceState
+            if (kind != StreamKind.AUDIO || !wantsLyrics) return@produceState
             if (title.isNullOrBlank()) {
                 value = LyricsLookup.None
                 return@produceState
@@ -223,7 +226,7 @@ fun MirrorScreen(viewModel: AirPlayViewModel) {
         // The music screen's screen saver; the quick menu or another phone casting wakes it.
         // Scrolling lyrics don't burn in, and someone is probably reading them.
         val saver = key(stream.sender, stream.isDlna) {
-            val showingLyrics = lyrics is LyricsLookup.Found
+            val showingLyrics = playerMode != CrystalPlayerMode.PLAYER && lyrics is LyricsLookup.Found
             rememberMusicScreenSaver(kind == StreamKind.AUDIO && !menuOpen && !showingLyrics, settings.screenSaver, viewModel)
         }
         val saverShift = animatedSaverShift(saver)
@@ -233,7 +236,7 @@ fun MirrorScreen(viewModel: AirPlayViewModel) {
                 .onPreviewKeyEvent { event ->
                     // Down and Menu are free during playback (left/right/OK control it).
                     if (menuOpen || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    if (event.key != Key.DirectionDown && event.key != Key.Menu) return@onPreviewKeyEvent false
+                    if (event.key != Key.Menu && (kind == StreamKind.AUDIO || event.key != Key.DirectionDown)) return@onPreviewKeyEvent false
                     menuOpen = true
                     true
                 }
@@ -274,14 +277,16 @@ fun MirrorScreen(viewModel: AirPlayViewModel) {
                 )
                 StreamKind.AUDIO -> {
                     AudioPlayback(
-                        nowPlaying = song,
+                        stream = stream,
+                        mode = playerMode,
+                        onMode = { playerMode = it },
+                        onSettings = viewModel::navigateToSettings,
                         onCommand = viewModel::remoteControl,
                         onSkip = viewModel::skipMusic,
                         canChangeTrack = !stream.isDlna && (!stream.isMiPlay || stream.miPlayRemoteControlsReady),
                         showSideControls = !stream.isMiPlay || stream.miPlayRemoteControlsReady,
                         onSeek = if (stream.isDlna) viewModel::seekMusic else null,
                         lyrics = (lyrics as? LyricsLookup.Found)?.lyrics,
-                        lyricsEnabled = settings.showLyrics,
                         spinCover = settings.coverSpin,
                         // Not while the screen saver dims or blanks the screen.
                         coverTurns = saver.level == SaverLevel.AWAKE,
@@ -290,15 +295,14 @@ fun MirrorScreen(viewModel: AirPlayViewModel) {
                             LyricsLookup.Instrumental -> stringResource(R.string.lyrics_instrumental)
                             else -> null
                         },
-                        modifier = contentModifier.offset { saverShift }
+                        menuOpen = menuOpen,
+                        playFocus = contentModifier,
+                        modifier = Modifier.offset { saverShift }
                     )
                 }
                 StreamKind.MIRRORING -> MirroringVideo(viewModel = viewModel, streamInfo = stream, pictureMode = settings.pictureMode, modifier = contentModifier)
             }
             if (kind == StreamKind.AUDIO) {
-                // As wide as the cover below it, so a long phone name scrolls rather than
-                // running into the title beside the cover.
-                CastingBadge(stream, musicCoverSize(), Modifier.align(Alignment.TopStart).offset { saverShift }.padding(start = 56.dp, top = 20.dp))
                 ScreenSaverOverlay(saver)
             }
             val senderVolume by viewModel.senderVolume.collectAsState()
@@ -373,7 +377,7 @@ fun MirrorScreen(viewModel: AirPlayViewModel) {
         }
     }
     // No app bar: the name is on screen already, and Settings sits beside the main button.
-    AppBackground(home = true) {
+    AppBackground {
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
@@ -445,116 +449,104 @@ fun IdleScreen(viewModel: AirPlayViewModel, stopping: Boolean = false) {
 
 @Composable
 fun DiscoveringScreen(viewModel: AirPlayViewModel, issue: ReceiverIssue? = null) {
+    val network by viewModel.network.collectAsState()
+    val ready = issue == null && network.type != NetworkStatus.Type.NONE
     HomeScreen(viewModel) {
-        // How to cast from each device is on the Help screen.
-        // Text's default style has a fixed 24 sp line height, so larger text that may wrap sets
-        // its own (in sp: an em line height in the theme crashed text fields' label animation).
-        Text(stringResource(R.string.waiting_title), color = Color.White, fontSize = 28.sp, lineHeight = 36.sp)
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            stringResource(R.string.waiting_quick_menu_hint),
-            color = Color(0xB3FFFFFF),
-            fontSize = 16.sp,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
-        if (issue != null) {
-            Spacer(modifier = Modifier.height(16.dp))
-            val color = if (issue.kind == ReceiverIssue.Kind.REMOTE_DISCONNECTED) {
-                Color(0xB3FFFFFF)
-            } else {
-                Color(0xFFFFB4AB)
+        CrystalSurface(radius = 30.dp) {
+            Row(Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(11.dp).background(if (ready) Palette.Green else Palette.SecondaryLabel, CircleShape))
+                Text(when {
+                    issue != null -> receiverIssueText(issue)
+                    ready -> stringResource(R.string.crystal_receiver_ready)
+                    else -> stringResource(R.string.no_network)
+                }, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             }
-            Text(receiverIssueText(issue), color = color, fontSize = 18.sp)
+        }
+        if (ready) {
+            Spacer(Modifier.height(9.dp))
+            Text(stringResource(R.string.crystal_cast_hint), color = Palette.SecondaryLabel, fontSize = 16.sp)
         }
     }
 }
 
-/** The status area stays fixed for ordinary waiting and crash states. */
-private val HOME_STATUS_MIN_HEIGHT = 190.dp
-/** Less status space on short screens (see [LocalShortHome]). */
-private val SHORT_HOME_STATUS_MIN_HEIGHT = 88.dp
-/** Keep a usable viewport for the consent card when the surrounding home page must scroll. */
-private val CONSENT_STATUS_MIN_VIEWPORT = 200.dp
-private val CONSENT_CARD_SCROLL_THRESHOLD = 240.dp
-private val SHORT_HOME_HEIGHT = 500.dp
-
-/** The brand and status area keep one geometry while receiver and pairing states change. */
 @Composable
 private fun HomeScreen(viewModel: AirPlayViewModel, showNotice: Boolean = true, status: @Composable ColumnScope.() -> Unit) {
     val crashNotice by viewModel.crashNotice.collectAsState()
     val consentNeeded by viewModel.consentNeeded.collectAsState()
     val settings by viewModel.settings.collectAsState()
-    var showReceiverInfo by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        // Let the brand, status and controls reach the screen before composing the secondary
-        // network/device details panel, which is the most expensive part of the initial home.
-        withFrameNanos { }
-        showReceiverInfo = true
-    }
-    timedComposition("home.screen") {
-        Box(Modifier.fillMaxSize()) {
-            HomeLayout(
-                header = {
-                    HomeHeader(
-                        viewModel = viewModel,
-                        deviceName = settings.advertisedName,
-                        focusFirst = !(consentNeeded && showNotice)
-                    )
-                },
-                rightPanel = {
-                    if (com.weenas.castbay.BuildConfig.REMOTE_CAST_ENABLED && settings.webCastingEnabled) {
-                        val pairingState by viewModel.browserCastPairingState.collectAsState()
-                        BrowserCastPairingCard(
-                            state = pairingState,
-                            onRefresh = viewModel::refreshBrowserCastPairing
-                        )
-                    } else if (showReceiverInfo) {
-                        timedComposition("home.receiver-info") { ReceiverInfo(viewModel = viewModel) }
-                    } else {
-                        ReceiverInfoPlaceholder()
-                    }
-                }
-            ) {
-            val statusBlock: @Composable () -> Unit = {
-                val notice = crashNotice
-                if (notice != null && showNotice) CrashNoticeCard(notice, viewModel)
-                else if (consentNeeded && showNotice) ConsentCard(viewModel)
-                else status()
-            }
-                timedComposition("home.primary") {
-                    BrandTitle(modifier = Modifier.timedMeasure("home.brand"))
-                    Spacer(modifier = Modifier.height(if (LocalShortHome.current) 16.dp else 48.dp))
-                    val configuration = LocalConfiguration.current
-                    val consentVisible = consentNeeded && showNotice && crashNotice == null
-                    val regularStatusHeight = if (LocalShortHome.current) SHORT_HOME_STATUS_MIN_HEIGHT else HOME_STATUS_MIN_HEIGHT
-                    val fontScale = configuration.fontScale
-                    val brandHeight = 56.dp * fontScale + 16.dp
-                    val availableConsentHeight = (
-                        configuration.screenHeightDp.dp - 64.dp - 48.dp - brandHeight
-                    ).coerceAtLeast(0.dp)
-                    val statusHeight = if (consentVisible) {
-                        availableConsentHeight.coerceAtLeast(CONSENT_STATUS_MIN_VIEWPORT)
-                    } else {
-                        regularStatusHeight
-                    }
-                    val consentNeedsScroll = consentVisible &&
-                        statusHeight < CONSENT_CARD_SCROLL_THRESHOLD * fontScale
-                    Box(
-                        Modifier.fillMaxWidth().height(statusHeight).timedMeasure("home.status"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .then(if (consentNeedsScroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                                .offset(y = if (consentVisible && !consentNeedsScroll) 12.dp else 0.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            statusBlock()
-                        }
-                    }
-            }
-            }
+    val network by viewModel.network.collectAsState()
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.refreshNetwork() }
+    val screen = LocalConfiguration.current
+    val compact = screen.screenHeightDp < 420
+    val stacked = screen.screenWidthDp < 750
+    val pad = if (compact) 18.dp else 30.dp
 
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = pad, end = pad, top = 36.dp, bottom = pad),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            val logoSize = if (compact) 57.dp else 94.dp
+            CrystalSurface(Modifier.size(logoSize), highlighted = true, contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.ic_castbay_mark), null, Modifier.size(logoSize * .72f))
+            }
+            Spacer(Modifier.height(if (compact) 5.dp else 12.dp))
+            Text(stringResource(R.string.app_name), fontSize = if (compact) 40.sp else 62.sp,
+                lineHeight = if (compact) 48.sp else 72.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.crystal_receiver), color = Palette.SecondaryLabel, fontSize = 14.sp, letterSpacing = 3.sp)
+            Spacer(Modifier.height(if (compact) 9.dp else 20.dp))
+            val notice = crashNotice
+            when {
+                notice != null && showNotice -> CrashNoticeCard(notice, viewModel)
+                consentNeeded && showNotice -> ConsentCard(viewModel)
+                else -> status()
+            }
+            Spacer(Modifier.height(if (compact) 10.dp else 22.dp))
+            val cards: @Composable () -> Unit = {
+                NetworkCard(R.string.crystal_receiver_name, settings.advertisedName, MediaIcons.Tv)
+                NetworkCard(R.string.info_network, networkLabel(network), MediaIcons.AirPlay)
+                NetworkCard(R.string.info_ip, network.ipv4.joinToString(", ").ifEmpty { "—" }, MediaIcons.Tv)
+            }
+            if (stacked) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { cards() }
+            else Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { cards() }
+
+            if (network.type == NetworkStatus.Type.WIFI && network.ssid == null && !viewModel.canReadWifiName()) {
+                TextButton(onClick = { permission.launch(Manifest.permission.ACCESS_FINE_LOCATION) }) {
+                    Text(stringResource(R.string.show_wifi_name))
+                }
+            }
+            if (BuildConfig.REMOTE_CAST_ENABLED && settings.webCastingEnabled) {
+                val pairing by viewModel.browserCastPairingState.collectAsState()
+                BrowserCastPairingCard(pairing, viewModel::refreshBrowserCastPairing)
+            }
+        }
+        Row(Modifier.align(Alignment.TopEnd).padding(horizontal = pad, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            CrystalButton(onClick = viewModel::navigateToHelp,
+                modifier = if (viewModel.homeFocus == "help" && !consentNeeded) Modifier.initialFocus() else Modifier) {
+                Text(stringResource(R.string.help))
+            }
+            NetworkHomeAction(viewModel)
+            CrystalButton(onClick = viewModel::navigateToSettings,
+                modifier = if (viewModel.homeFocus == "settings" && !consentNeeded) Modifier.initialFocus() else Modifier) {
+                Text("⚙", fontSize = 19.sp)
+                Text(stringResource(R.string.settings))
+            }
+        }
+    }
+}
+
+@Composable
+private fun NetworkCard(label: Int, value: String, icon: ImageVector) {
+    CrystalSurface(Modifier.width(220.dp), radius = 19.dp) {
+        Row(Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = Palette.Blue, modifier = Modifier.size(28.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(label), color = Palette.SecondaryLabel, fontSize = 13.sp)
+                Text(value, maxLines = 1, modifier = Modifier.marquee(), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }
@@ -629,73 +621,6 @@ private fun ConsentCard(viewModel: AirPlayViewModel) {
             }
             PressableButton(stringResource(R.string.consent_done), onClick = { viewModel.answerConsent(statistics, errorReports) }, minWidth = LocalHomeButtonMinWidth.current)
         }
-    }
-}
-
-@Composable
-private fun HomeHeader(
-    viewModel: AirPlayViewModel,
-    deviceName: String,
-    focusFirst: Boolean
-) {
-    val context = LocalContext.current
-    val widthDp = LocalConfiguration.current.screenWidthDp
-    var now by remember { mutableStateOf(Date()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            val current = System.currentTimeMillis()
-            now = Date(current)
-            delay(60_000L - current % 60_000L)
-        }
-    }
-    val wide = widthDp >= 840
-    Row(
-        modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = if (wide) 48.dp else 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (wide) 24.dp else 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            formatHomeClock(now, DateFormat.is24HourFormat(context), Locale.getDefault()),
-            color = Color.White,
-            fontSize = 21.sp,
-            maxLines = 1
-        )
-        Text(
-            stringResource(R.string.home_device_name, deviceName),
-            color = Color.White,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        HomeActions(viewModel, focusFirst, spacing = if (wide) 10.dp else 4.dp)
-    }
-}
-
-/** Home shortcuts stay in the upper-right corner of the screen. */
-@Composable
-private fun HomeActions(
-    viewModel: AirPlayViewModel,
-    focusFirst: Boolean,
-    spacing: Dp
-) {
-    Row(
-        modifier = Modifier.timedMeasure("home.actions"),
-        horizontalArrangement = Arrangement.spacedBy(spacing),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        HomeAction(
-            label = stringResource(R.string.help), kind = HomeActionKind.HELP,
-            modifier = if (focusFirst && viewModel.homeFocus == "help") Modifier.initialFocus() else Modifier,
-            onClick = { viewModel.navigateToHelp() }
-        )
-        NetworkHomeAction(viewModel)
-        HomeAction(
-            label = stringResource(R.string.settings), kind = HomeActionKind.SETTINGS,
-            modifier = if (focusFirst && viewModel.homeFocus == "settings") Modifier.initialFocus() else Modifier,
-            onClick = viewModel::navigateToSettings
-        )
     }
 }
 
@@ -993,64 +918,6 @@ fun HomeButton(
  * Whether the home screen is short (a car display or a phone on its side, under ~500 dp; a
  * 1080p TV is ~540 dp): its status area then takes less room, so the buttons stay in view.
  */
-private val LocalShortHome = staticCompositionLocalOf { false }
-
-/**
- * Status and actions beside the receiver info on wide screens (TVs are only ~540 dp tall at
- * 1080p), stacked and scrollable on narrow ones. Each side is centred, and scrolls where the
- * screen is too short for it, so the buttons are always reachable.
- */
-@Composable
-private fun HomeLayout(
-    header: @Composable () -> Unit,
-    rightPanel: @Composable () -> Unit,
-    primary: @Composable ColumnScope.() -> Unit
-) {
-    // The home screen only needs the activity's configured window size to choose its layout.
-    // BoxWithConstraints uses SubcomposeLayout and was spending about 2 seconds measuring this
-    // screen on Google TV; LocalConfiguration avoids that extra subcomposition pass.
-    val configuration = LocalConfiguration.current
-    val maxWidth = configuration.screenWidthDp.dp
-    val maxHeight = configuration.screenHeightDp.dp
-    val shortScreen = maxHeight < SHORT_HOME_HEIGHT
-    val wide = homeLayoutMode(maxWidth.value.toInt()) == HomeLayoutMode.WIDE
-    Column(modifier = Modifier.fillMaxSize().timedMeasure("home.layout")) {
-        header()
-        CompositionLocalProvider(LocalShortHome provides shortScreen) {
-            if (wide) {
-                Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 24.dp)) {
-                    Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                            .then(if (shortScreen) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                            .timedMeasure("home.primary"),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        content = { timedComposition("home.primary.content") { primary() } }
-                    )
-                    Spacer(Modifier.width(48.dp))
-                    Box(
-                        modifier = Modifier.weight(1f).fillMaxHeight()
-                            .then(if (shortScreen) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                            .timedMeasure("home.receiver-info"),
-                        contentAlignment = Alignment.TopCenter
-                    ) {
-                        timedComposition("home.receiver-info.content") { rightPanel() }
-                    }
-                }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 24.dp).timedMeasure("home.narrow-content"),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    timedComposition("home.primary.content") { primary() }
-                    Spacer(Modifier.height(24.dp))
-                    timedComposition("home.receiver-info.content") { rightPanel() }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun BrowserCastPairingCard(state: BrowserCastPairingState, onRefresh: () -> Unit) {
     val configuration = LocalConfiguration.current
@@ -1113,56 +980,6 @@ private fun BrowserCastPairingCard(state: BrowserCastPairingState, onRefresh: ()
 }
 
 @Composable
-private fun ReceiverInfoPlaceholder() {
-    Box(
-        Modifier.fillMaxWidth().widthIn(max = 720.dp).height(136.dp)
-            .clip(HOME_GLASS_SHAPE)
-            .background(HOME_GLASS_SURFACE)
-            .border(1.dp, HOME_GLASS_EDGE, HOME_GLASS_SHAPE)
-    )
-}
-
-/**
- * Network details for casting to this TV.
- */
-@Composable
-fun ReceiverInfo(viewModel: AirPlayViewModel, compact: Boolean = false) {
-    val network by viewModel.network.collectAsState()
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        viewModel.refreshNetwork()
-    }
-
-    Column(
-        modifier = Modifier
-            .widthIn(max = 720.dp)
-            .fillMaxWidth()
-            .heightIn(min = 136.dp)
-            .clip(HOME_GLASS_SHAPE)
-            .background(HOME_GLASS_SURFACE)
-            .border(1.dp, HOME_GLASS_EDGE, HOME_GLASS_SHAPE)
-            .padding(horizontal = 32.dp, vertical = if (compact) 14.dp else 24.dp)
-            .timedMeasure("home.receiver-info.content")
-    ) {
-        InfoRow(stringResource(R.string.info_network), networkLabel(network), compact)
-        if (network.type == NetworkStatus.Type.WIFI && network.ssid == null) {
-            if (!viewModel.canReadWifiName()) {
-                // Android only reveals the Wi-Fi name to apps with the location permission.
-                TextButton(onClick = { permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION) }) {
-                    Text(stringResource(R.string.show_wifi_name))
-                }
-            } else {
-                Text(stringResource(R.string.wifi_name_needs_location), color = Color.Gray, fontSize = 14.sp)
-            }
-        }
-        InfoRow(stringResource(R.string.info_ip), network.ipv4.joinToString(", ").ifEmpty { "—" }, compact)
-        if (network.type == NetworkStatus.Type.NONE) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(stringResource(R.string.no_network), color = Color(0xFFFFB4AB), fontSize = 16.sp)
-        }
-    }
-}
-
-@Composable
 private fun networkLabel(network: NetworkStatus): String = when (network.type) {
     NetworkStatus.Type.WIFI -> network.ssid?.let { stringResource(R.string.network_wifi_named, it) } ?: stringResource(R.string.network_wifi)
     NetworkStatus.Type.ETHERNET -> stringResource(R.string.network_ethernet)
@@ -1171,17 +988,6 @@ private fun networkLabel(network: NetworkStatus): String = when (network.type) {
 }
 
 /** One line each: text too long for it scrolls, so the panel's layout never shifts. */
-@Composable
-private fun InfoRow(label: String, value: String, compact: Boolean = false) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = if (compact) 6.dp else 11.dp)) {
-        Text(
-            label, color = Color.Gray, fontSize = 18.sp, maxLines = 1,
-            modifier = Modifier.weight(0.4f).padding(end = 12.dp).clipToBounds().marquee()
-        )
-        Text(value, color = Color.White, fontSize = 18.sp, maxLines = 1, modifier = Modifier.weight(0.6f).clipToBounds().marquee())
-    }
-}
-
 @Composable
 fun AdvertisingOnlyScreen(onStop: () -> Unit) {
     Column(
@@ -1259,221 +1065,37 @@ fun StreamingScreen(viewModel: AirPlayViewModel, streamInfo: com.weenas.castbay.
  * OK and left/right keys control the sender; media keys reach it through the media session.
  */
 @Composable
-fun AudioPlayback(
-    nowPlaying: NowPlaying,
-    onCommand: (DacpClient.Command) -> Unit,
-    /** Skips about ten seconds forward (true) or back. */
-    onSkip: (Boolean) -> Unit,
-    /** Previous/next track: AirPlay senders can; a DLNA sender's playlist is its own. */
-    canChangeTrack: Boolean = true,
-    /** Hide track-navigation side buttons until MiPlay advertises reverse media controls. */
-    showSideControls: Boolean = true,
-    /**
-     * Moves to a time, for music played here (DLNA): the progress bar can then be dragged.
-     * Null for AirPlay music, which the phone plays out and can't be asked to seek.
-     */
-    onSeek: ((Double) -> Unit)? = null,
-    lyrics: Lyrics? = null,
-    /**
-     * Lyrics are on: their space is kept while a song's are looked up (or if it has none), so
-     * the layout doesn't jump when a new song starts and again when its lyrics arrive.
-     */
-    lyricsEnabled: Boolean = false,
-    /** Shown faintly where lyrics go when the song has none ("No lyrics", "Instrumental"); null while looking up. */
-    lyricsNote: String? = null,
-    /** The cover is round and turns ([SpinningCover]) while the music plays and [coverTurns]. */
-    spinCover: Boolean = false,
-    coverTurns: Boolean = true,
-    modifier: Modifier = Modifier
-) {
-    // By what the picture holds: a sender sends the cover again (as new bytes of the same picture)
-    // when it pauses, and that is neither a new picture nor a new song.
-    val cover = remember(nowPlaying.coverArt?.contentHashCode()) {
-        nowPlaying.coverArt?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-    }
-    // Ticks the progress between the sender's (infrequent) reports.
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(nowPlaying, lyrics != null) {
-        while (true) {
-            now = SystemClock.elapsedRealtime()
-            // Lyrics lines change faster than the progress bar needs.
-            delay(if (lyrics != null) 200 else 500)
-        }
-    }
-    val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
-
-    // The cover, blurred, behind everything.
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        MusicBackdrop(nowPlaying.coverArt)
-        // Centred as before; the cover only shrinks where the screen is too short for it to clear
-        // the casting badge above it (540 dp tall TVs; 720 dp ones keep 400 dp).
-        // At most 30% of the width too: on a 16:9 TV (960 dp wide) the height alone left a cover
-        // over a third of the screen and the text squeezed; a wide car display looked right at ~30%.
-        val coverSize = musicCoverSize()
-        // Short screens (a car's, a phone on its side): everything starts below the casting
-        // badge, which the title ran into when centred on the whole height.
-        val short = LocalConfiguration.current.screenHeightDp < SHORT_MUSIC_HEIGHT_DP
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 56.dp, end = 56.dp, top = if (short) MUSIC_BADGE_CLEARANCE * 0.8f else 0.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (spinCover && cover != null) {
-                SpinningCover(cover, songKey = Triple(nowPlaying.title, nowPlaying.artist, nowPlaying.album),
-                    spinning = coverTurns && nowPlaying.playing, size = coverSize,
-                    contentDescription = stringResource(R.string.cover_art))
-            } else Box(
-                modifier = Modifier
-                    .size(coverSize)
-                    .shadow(28.dp, RoundedCornerShape(24.dp))
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Palette.Glass)
-                    .border(1.dp, Palette.Hairline, RoundedCornerShape(24.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                val reduceMotion = LocalReducedMotion.current
-                Crossfade(cover, animationSpec = tween(if (reduceMotion) 0 else 360), label = "albumArt") { art ->
-                    if (art != null) {
-                        Image(bitmap = art, contentDescription = stringResource(R.string.cover_art),
-                            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    } else {
-                        Text("♪", fontSize = 96.sp, color = Palette.SecondaryLabel)
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.width(if (short) 24.dp else 40.dp))
-            // On 540 dp tall TVs (1080p UI, e.g. the Sony) everything below barely fitted, from
-            // the top edge to the bottom: fewer lyric lines and tighter gaps leave a margin.
-            val compact = LocalConfiguration.current.screenHeightDp < COMPACT_MUSIC_HEIGHT_DP
-            Column(modifier = Modifier.weight(1f)) {
-                // An explicit line height: the default text style's is 24 sp, so a long title wrapped
-                // onto a second line drawn over the first.
-                // One line each, scrolling when too long, so long names never push the layout
-                // (a TV screen is only ~540 dp tall).
-                Text(nowPlaying.title ?: stringResource(R.string.airplay_audio), fontSize = if (short) 28.sp else 40.sp, lineHeight = if (short) 34.sp else 46.sp,
-                    fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, modifier = Modifier.marquee())
-                nowPlaying.artist?.let {
-                    Spacer(modifier = Modifier.height(if (short) 4.dp else 10.dp))
-                    Text(it, fontSize = if (short) 20.sp else 24.sp, lineHeight = 28.sp, color = MUSIC_TEXT_SECONDARY, maxLines = 1, modifier = Modifier.marquee())
-                }
-                // Short screens leave the album out, to keep the controls in view.
-                nowPlaying.album?.takeUnless { short }?.let {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(it, fontSize = 17.sp, color = MUSIC_TEXT_TERTIARY, maxLines = 1, modifier = Modifier.marquee())
-                }
-                // Keep the lyric area in the column for every state so the progress and controls
-                // retain the same position when lyrics are hidden, unavailable, or loading.
-                val contextLines = if (short) 0 else if (compact) 1 else 2
-                Spacer(modifier = Modifier.height(if (short) 8.dp else if (compact) 14.dp else 20.dp))
-                Box(
-                    modifier = Modifier.height(lyricsHeight(contextLines)),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    if (lyrics != null) {
-                        LyricsView(lyrics, nowPlaying.currentPositionSec(now), contextLines)
-                    } else if (lyricsEnabled && lyricsNote != null) {
-                        Text(lyricsNote, fontSize = 22.sp, color = Color.White.copy(alpha = 0.35f))
-                    }
-                }
-                if (nowPlaying.durationSec > 0) {
-                    // Where the thumb is while it is dragged (or moved with Left and Right).
-                    var dragSec by remember { mutableStateOf<Float?>(null) }
-                    val position = dragSec?.toDouble() ?: nowPlaying.currentPositionSec(now)
-                    Spacer(modifier = Modifier.height(if (short) 12.dp else if (compact) 20.dp else 28.dp))
-                    if (onSeek != null) {
-                        // Music played here moves wherever the thumb is let go.
-                        val maxSec = nowPlaying.durationSec.toFloat()
-                        var focused by remember { mutableStateOf(false) }
-                        fun seekToDrag() {
-                            dragSec?.let { onSeek(it.toDouble()) }
-                            dragSec = null
-                        }
-                        Slider(
-                            value = position.toFloat().coerceIn(0f, maxSec),
-                            onValueChange = { dragSec = it },
-                            onValueChangeFinished = ::seekToDrag,
-                            valueRange = 0f..maxSec,
-                            colors = SliderDefaults.colors(
-                                thumbColor = if (focused) Color.White else MUSIC_ACCENT,
-                                activeTrackColor = MUSIC_ACCENT,
-                                inactiveTrackColor = Palette.FillStrong
-                            ),
-                            modifier = Modifier
-                                .onFocusChanged { focused = it.hasFocus }
-                                .seekKeys(1f, maxSec, { position.toFloat() }, { dragSec = it }, ::seekToDrag)
-                                .fillMaxWidth()
-                                .height(24.dp)
-                        )
-                    } else {
-                        // No thumb: it would suggest dragging, and AirPlay senders can't seek to a time.
-                        LinearProgressIndicator(
-                            progress = { (position / nowPlaying.durationSec).toFloat() },
-                            modifier = Modifier.fillMaxWidth().height(5.dp),
-                            color = MUSIC_ACCENT,
-                            trackColor = Palette.FillStrong,
-                            drawStopIndicator = {}
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(formatTime(position), fontSize = 20.sp, color = MUSIC_TEXT_TERTIARY)
-                        Text(formatTime(nowPlaying.durationSec), fontSize = 20.sp, color = MUSIC_TEXT_TERTIARY)
-                    }
-                }
-                Spacer(modifier = Modifier.height(if (short) 8.dp else if (compact) 16.dp else 24.dp))
-                // Centred under the progress bar, as in Apple Music. The screen's focus (and so
-                // the remote's OK) starts on play/pause.
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    MusicControls(
-                        nowPlaying.playing, onCommand, onSkip, canChangeTrack,
-                        showSideControls = showSideControls, playModifier = modifier
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Apple-style round icon buttons, focused the way the rest of the app is (the accent colour
- * and a white outline): previous, play/pause (larger), next. DLNA music, played here, has no
- * tracks to change but seeks exactly, so it has rewind and fast forward instead; AirPlay
- * senders can't be asked to seek.
- */
-@Composable
-private fun MusicControls(
+internal fun MusicControls(
     playing: Boolean,
     onCommand: (DacpClient.Command) -> Unit,
     onSkip: (Boolean) -> Unit,
     canChangeTrack: Boolean,
     showSideControls: Boolean,
-    playModifier: Modifier
+    playModifier: Modifier,
+    compact: Boolean = false
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 18.dp)) {
+        val sideSize = if (compact) 39.dp else MEDIA_BUTTON_SIZE
         if (showSideControls && !canChangeTrack) {
-            MediaButton(MediaIcons.Back10, R.string.music_rewind, MEDIA_BUTTON_SIZE, iconScale = 0.58f) { onSkip(false) }
+            MediaButton(MediaIcons.Back10, R.string.music_rewind, sideSize, iconScale = 0.58f) { onSkip(false) }
         }
         if (showSideControls && canChangeTrack) {
-            MediaButton(MediaIcons.Previous, R.string.music_previous, MEDIA_BUTTON_SIZE) {
+            MediaButton(MediaIcons.Previous, R.string.music_previous, sideSize) {
                 onCommand(DacpClient.Command.PREVIOUS)
             }
         }
         MediaButton(
             if (playing) MediaIcons.Pause else MediaIcons.Play,
             if (playing) R.string.music_pause else R.string.music_play,
-            PLAY_BUTTON_SIZE,
-            playModifier
+            if (compact) 52.dp else PLAY_BUTTON_SIZE,
+            playModifier,
+            primary = true
         ) { onCommand(DacpClient.Command.PLAY_PAUSE) }
         if (showSideControls && canChangeTrack) {
-            MediaButton(MediaIcons.Next, R.string.music_next, MEDIA_BUTTON_SIZE) { onCommand(DacpClient.Command.NEXT) }
+            MediaButton(MediaIcons.Next, R.string.music_next, sideSize) { onCommand(DacpClient.Command.NEXT) }
         }
         if (showSideControls && !canChangeTrack) {
-            MediaButton(MediaIcons.Ahead10, R.string.music_fast_forward, MEDIA_BUTTON_SIZE, iconScale = 0.58f) { onSkip(true) }
+            MediaButton(MediaIcons.Ahead10, R.string.music_fast_forward, sideSize, iconScale = 0.58f) { onSkip(true) }
         }
     }
 }
@@ -1486,6 +1108,7 @@ private fun MediaButton(
     modifier: Modifier = Modifier,
     /** The icon's share of the button; detailed icons (the "10" ones) need more. */
     iconScale: Float = 0.42f,
+    primary: Boolean = false,
     onClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -1516,57 +1139,23 @@ private fun MediaButton(
                     Modifier
                 }
             )
-            .clip(CircleShape)
-            // Frosted glass at rest; the app's accent colour and outline when focused.
-            .background(if (focused) Palette.Focus else Palette.Glass)
+            .clip(if (primary) CircleShape else RoundedCornerShape(15.dp))
+            .background(if (focused || primary) Palette.Focus else Palette.Glass)
             .then(
-                Modifier.border(if (focused) 2.dp else 1.dp, if (focused) Palette.Blue else Palette.Hairline, CircleShape)
+                Modifier.border(if (focused) 2.dp else 1.dp, if (focused) Palette.Blue else Palette.Hairline, if (primary) CircleShape else RoundedCornerShape(15.dp))
             )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = stringResource(description), tint = if (focused) Palette.OnFocus else Palette.Label, modifier = Modifier.size(size * iconScale))
+        Icon(icon, contentDescription = stringResource(description), tint = if (focused || primary) Palette.OnFocus else Palette.Label, modifier = Modifier.size(size * iconScale))
     }
 }
 
 private val MEDIA_BUTTON_SIZE = 60.dp
 
-private val COVER_SIZE = 400.dp
-private const val COVER_WIDTH_SHARE = 0.3f
-/** Space the cover keeps from the top (and, to stay centred, the bottom) for the casting badge. */
-private val MUSIC_BADGE_CLEARANCE = 100.dp
-
-/** The music screen's cover: at most [COVER_SIZE], clear of the casting badge, and 30% of the width. */
-@Composable
-private fun musicCoverSize(): Dp {
-    val configuration = LocalConfiguration.current
-    return minOf(
-        COVER_SIZE,
-        configuration.screenHeightDp.dp - MUSIC_BADGE_CLEARANCE * 2,
-        configuration.screenWidthDp.dp * COVER_WIDTH_SHARE
-    )
-}
-
-/** Scrolls text that doesn't fit, pausing before each pass; text that fits stays still. */
 @OptIn(ExperimentalFoundationApi::class)
-private fun Modifier.marquee(): Modifier = basicMarquee(
-    iterations = Int.MAX_VALUE,
-    initialDelayMillis = 2000,
-    repeatDelayMillis = 2000,
-    spacing = MarqueeSpacing(32.dp),
-    velocity = 40.dp
-)
-/**
- * The sung lyric line's scroll: a line lasts a few seconds, so it starts soon and moves
- * faster than titles do, once.
- */
-@OptIn(ExperimentalFoundationApi::class)
-private fun Modifier.lyricMarquee(): Modifier = basicMarquee(
-    iterations = 1,
-    initialDelayMillis = 500,
-    spacing = MarqueeSpacing(40.dp),
-    velocity = 90.dp
-)
+private fun Modifier.marquee(): Modifier = basicMarquee(iterations = Int.MAX_VALUE)
+
 /** A lighter tint of the app's purple, bright enough on dark backdrops (progress, the focus glow). */
 private val MUSIC_ACCENT = com.weenas.castbay.ui.theme.Palette.Blue
 /**
@@ -1582,7 +1171,7 @@ private val PLAY_BUTTON_SIZE = 80.dp
  * artwork when the song has no cover. Cross-fades when the song changes.
  */
 @Composable
-private fun MusicBackdrop(coverArt: ByteArray?) {
+internal fun MusicBackdrop(coverArt: ByteArray?) {
     val backdrop by produceState<Backdrop.Result?>(null, coverArt?.contentHashCode()) {
         value = coverArt?.let { cover -> withContext(Dispatchers.Default) { Backdrop.fromCover(cover) } }
     }
@@ -1590,7 +1179,7 @@ private fun MusicBackdrop(coverArt: ByteArray?) {
     // the Crossfade below restart over and over, so the backdrop flickered.
     val blurred = remember(backdrop) { backdrop?.bitmap?.asImageBitmap() }
     // Only fall back while there is no cover at all, not while one is being blurred.
-    val image = blurred ?: LocalBackgroundImage.current.takeIf { coverArt == null }
+    val image = blurred
     Crossfade(targetState = image, animationSpec = tween(BACKDROP_FADE_MS), label = "backdrop") { current ->
         if (current != null) {
             Image(
@@ -1620,53 +1209,6 @@ private const val BACKDROP_FADE_MS = 700
 private const val FALLBACK_VEIL = 0.6f
 private const val GRAIN_ALPHA = 0.04f
 
-/**
- * The line of [lyrics] sung at [positionSec], highlighted, with [contextLines] before and after.
- */
-@Composable
-private fun LyricsView(lyrics: Lyrics, positionSec: Double, contextLines: Int) {
-    val current = lyrics.indexAt(positionSec)
-    val motion = if (LocalReducedMotion.current) 0 else 220
-    AnimatedContent(
-        targetState = current,
-        modifier = Modifier.fillMaxWidth().height(lyricsHeight(contextLines)).clipToBounds(),
-        transitionSpec = {
-            val direction = if (targetState >= initialState) 1 else -1
-            (fadeIn(tween(motion)) + slideInVertically(tween(motion)) { direction * it / 6 }) togetherWith
-                (fadeOut(tween(motion)) + slideOutVertically(tween(motion)) { -direction * it / 6 })
-        },
-        label = "lyrics"
-    ) { activeIndex ->
-        Column {
-            for (relative in -contextLines..contextLines) {
-                val active = relative == 0
-                val line = lyrics.lines.getOrNull(activeIndex + relative)?.text
-                val opacity = when (kotlin.math.abs(relative)) {
-                    0 -> 1f
-                    1 -> 0.66f
-                    else -> 0.42f
-                }
-                Box(
-                    Modifier.fillMaxWidth().height(lyricRowHeight(active)),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    if (line != null && activeIndex >= 0) {
-                        Text(
-                            line.ifEmpty { "♪" },
-                            fontSize = if (active) 32.sp else 23.sp,
-                            lineHeight = if (active) 40.sp else 30.sp,
-                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                            color = (if (active) Palette.Focus else Palette.Label).copy(alpha = opacity),
-                            maxLines = 1,
-                            modifier = Modifier.fillMaxWidth().lyricMarquee()
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 /** A song's lyrics: being looked up, found, or known to be unavailable. */
 private sealed interface LyricsLookup {
     data object Pending : LyricsLookup
@@ -1675,24 +1217,11 @@ private sealed interface LyricsLookup {
     data class Found(val lyrics: Lyrics) : LyricsLookup
 }
 
-@Composable
-private fun lyricRowHeight(active: Boolean): Dp {
-    val lineHeight = if (active) 44.sp else 32.sp
-    return with(androidx.compose.ui.platform.LocalDensity.current) { lineHeight.toDp() }
-}
-
-@Composable
-private fun lyricsHeight(contextLines: Int) =
-    lyricRowHeight(false) * (contextLines * 2) + lyricRowHeight(true)
-
-/** Below this, the music screen is compact (see AudioPlayback). */
-private const val COMPACT_MUSIC_HEIGHT_DP = 600
-private const val SHORT_MUSIC_HEIGHT_DP = 500
 private const val LYRICS_LOOKUP_DELAY_MS = 1500L
 /** When a lookup failed (site busy or unreachable), how long to wait before each new try. */
 private val LYRICS_RETRY_DELAYS_MS = listOf(15_000L, 30_000L, 60_000L)
 
-private fun formatTime(seconds: Double): String {
+internal fun formatTime(seconds: Double): String {
     val total = seconds.toInt().coerceAtLeast(0)
     return "%d:%02d".format(total / 60, total % 60)
 }

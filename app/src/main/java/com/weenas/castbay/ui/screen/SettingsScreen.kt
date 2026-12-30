@@ -54,6 +54,13 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import com.weenas.castbay.viewmodel.AirPlayViewModel
+import com.weenas.castbay.ui.CrystalButton
+import com.weenas.castbay.ui.CrystalSurface
+import com.weenas.castbay.ui.CrystalToggle
+import com.weenas.castbay.ui.theme.Palette
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 
 /** Settings' pages, one tab each. */
@@ -89,63 +96,85 @@ fun SettingsScreen(
         Unit
     }
     val narrow = isNarrowScreen()
+    val network by viewModel.network.collectAsState()
+    val pages: @Composable () -> Unit = {
+        val settings by viewModel.settings.collectAsState()
+        if (tab == SettingsTab.ABOUT) AboutScreen(viewModel)
+        else Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 13.dp)
+        ) {
+            val touch = hasTouchScreen()
+            tab.note?.let { if (touch && it == R.string.section_playback_note) R.string.section_playback_note_touch else it }?.let {
+                Text(stringResource(it), color = Palette.SecondaryLabel, fontSize = 14.sp,
+                    modifier = Modifier.padding(bottom = 10.dp))
+            }
+            SettingsCard {
+                when (tab) {
+                    SettingsTab.CONNECTION -> ConnectionPage(settings, viewModel)
+                    SettingsTab.MIRRORING -> MirroringPage(settings, viewModel)
+                    SettingsTab.PLAYBACK -> PlaybackPage(settings, viewModel)
+                    SettingsTab.GENERAL -> GeneralPage(settings, viewModel, languageFocus, recreateForLanguage)
+                    SettingsTab.ABOUT -> Unit
+                }
+            }
+        }
+    }
+
     AppBackground {
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = if (narrow) 16.dp else 48.dp, vertical = 24.dp)) {
-            // The title and the tabs (one focus stop: Left and Right switch pages, Down enters
-            // one). No Back button: the remote's Back key leaves, as on other TV apps.
-            val title = @Composable {
-                Text(stringResource(R.string.settings), style = com.weenas.castbay.ui.theme.Type.LargeTitle, color = com.weenas.castbay.ui.theme.Palette.Label)
+        Column(Modifier.fillMaxSize().padding(horizontal = if (narrow) 16.dp else 30.dp, vertical = 16.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.app_name), fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+                val addresses = network.ipv4.joinToString(", ")
+                if (addresses.isNotEmpty()) CrystalSurface(radius = 22.dp) {
+                    Text(addresses, Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                        fontSize = 14.sp, color = Palette.SecondaryLabel)
+                }
             }
-            val tabs = @Composable {
-                SegmentedChoice(
-                    tab,
-                    SettingsTab.entries,
-                    display = { stringResource(it.title) },
-                    modifier = Modifier
-                        .focusRequester(tabsFocus)
-                        .onFocusChanged { tabsFocused = it.hasFocus },
-                    onSelected = { onTabSelected(it) },
-                    isTabBar = true
-                )
-            }
+            Spacer(Modifier.height(8.dp))
             if (narrow) {
-                // On a phone held upright: the tabs below the title, scrolling sideways.
-                title()
-                Spacer(modifier = Modifier.height(12.dp))
-                Box(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { tabs() }
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    title()
-                    Spacer(modifier = Modifier.width(32.dp))
-                    tabs()
-                }
-            }
-            Spacer(modifier = Modifier.height(20.dp))
-            // A page fits a 540 dp tall screen; it scrolls in case (e.g. the password field).
-            // About manages its own bounded height for inline scrollable subpages.
-            if (tab == SettingsTab.ABOUT) {
-                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                    SettingsCard {
-                        AboutScreen(viewModel)
+                Text(stringResource(R.string.settings), style = com.weenas.castbay.ui.theme.Type.LargeTitle)
+                Row(Modifier.horizontalScroll(rememberScrollState()).onFocusChanged { tabsFocused = it.hasFocus }.focusGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SettingsTab.entries.forEach { item ->
+                        CrystalButton(
+                            onClick = { onTabSelected(item) }, selected = item == tab,
+                            modifier = if (item == tab) Modifier.focusRequester(tabsFocus) else Modifier
+                        ) { Text(stringResource(item.title)) }
                     }
                 }
+                Box(Modifier.weight(1f)) { pages() }
             } else {
-                Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                val touch = hasTouchScreen()
-                tab.note?.let { if (touch && it == R.string.section_playback_note) R.string.section_playback_note_touch else it }?.let {
-                    Text(stringResource(it), color = Color.Gray, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp, bottom = 10.dp))
-                }
-                SettingsCard {
-                    val settings by viewModel.settings.collectAsState()
-                    when (tab) {
-                        SettingsTab.CONNECTION -> ConnectionPage(settings, viewModel)
-                        SettingsTab.MIRRORING -> MirroringPage(settings, viewModel)
-                        SettingsTab.PLAYBACK -> PlaybackPage(settings, viewModel)
-                        SettingsTab.GENERAL -> GeneralPage(settings, viewModel, languageFocus, recreateForLanguage)
-                        SettingsTab.ABOUT -> Unit
+                Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.width(208.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text(stringResource(R.string.settings), fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                        CrystalSurface(Modifier.fillMaxWidth()) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(7.dp)
+                                    .onFocusChanged { tabsFocused = it.hasFocus }.focusGroup(),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                SettingsTab.entries.forEach { item ->
+                                    CrystalButton(
+                                        onClick = { onTabSelected(item) }, selected = item == tab,
+                                        modifier = Modifier.fillMaxWidth().then(
+                                            if (item == tab) Modifier.focusRequester(tabsFocus) else Modifier
+                                        )
+                                    ) {
+                                        Text(stringResource(item.title), Modifier.weight(1f), fontSize = 16.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    CrystalSurface(Modifier.weight(1f).fillMaxHeight(), radius = 25.dp) {
+                        Column(Modifier.fillMaxSize().padding(10.dp)) {
+                            Text(stringResource(tab.title), Modifier.padding(horizontal = 17.dp, vertical = 7.dp),
+                                fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+                            key(tab) { Box(Modifier.weight(1f).fillMaxWidth()) { pages() } }
+                        }
                     }
                 }
-            }
             }
         }
     }
@@ -727,8 +756,7 @@ fun PasswordSetting(value: String, onSaved: (String) -> Unit) {
 @Composable
 fun SwitchSetting(label: String, checked: Boolean, modifier: Modifier = Modifier, onChanged: (Boolean) -> Unit) {
     SettingLine(label) {
-        // Off and On side by side, like the other settings' choices.
-        SegmentedChoice(checked, listOf(false, true), { stringResource(if (it) R.string.on else R.string.off) }, modifier, onChanged)
+        CrystalToggle(checked, label, modifier, onChanged)
     }
 }
 
@@ -747,7 +775,9 @@ private fun SettingLine(label: String, control: @Composable () -> Unit) {
         return
     }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(13.dp))
+            .background(Palette.Fill).border(1.dp, Palette.Hairline, RoundedCornerShape(13.dp))
+            .padding(horizontal = 13.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, color = Color.White, fontSize = 18.sp, modifier = Modifier.weight(1f))

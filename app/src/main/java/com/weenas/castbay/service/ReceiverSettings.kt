@@ -51,7 +51,7 @@ data class ReceiverSettings(
     /** Look up and show synced lyrics for AirPlay music (sends the song's title to lrclib.net). */
     val showLyrics: Boolean = false,
     /** Turn the album cover, round, while music plays (off by default on low-memory devices). */
-    val coverSpin: Boolean = true,
+    val coverSpin: Boolean = false,
     /** Open the app's screen when a picture starts while it is not on screen (needs "Display over other apps"). */
     val openOnCast: Boolean = false,
     /** The app's language: [LANGUAGE_SYSTEM] (the TV's), [LANGUAGE_ZH] or [LANGUAGE_EN]. */
@@ -126,12 +126,13 @@ data class ReceiverSettings(
         const val LANGUAGE_EN = "en"
         const val LANGUAGE_JA = "ja"
         const val LANGUAGE_TR = "tr"
+        const val LANGUAGE_FR = "fr"
         /**
          * The languages offered in Settings, as BCP 47 tags, each with its values-* folder
          * (values-pt-rBR for "pt-BR"). A translation from Weblate is added here once it is
          * mostly done; until then the system language still picks it up.
          */
-        val LANGUAGES = listOf(LANGUAGE_SYSTEM, LANGUAGE_ZH, LANGUAGE_ZH_TW, LANGUAGE_EN, LANGUAGE_JA, LANGUAGE_TR)
+        val LANGUAGES = listOf(LANGUAGE_SYSTEM, LANGUAGE_ZH, LANGUAGE_ZH_TW, LANGUAGE_EN, LANGUAGE_JA, LANGUAGE_TR, LANGUAGE_FR)
         const val RESOLUTION_AUTO = "Auto"
         const val RESOLUTION_UHD_TEST = "2160p-test"
         const val FRAME_RATE_AUTO = "Auto"
@@ -212,7 +213,7 @@ class ReceiverSettingsStore(context: Context) {
         pictureMode = preferences.getString("picture_mode", null)
             ?.takeIf { it in ReceiverSettings.PICTURE_MODES } ?: ReceiverSettings.PICTURE_FIT,
         showLyrics = preferences.getBoolean("show_lyrics", false),
-        coverSpin = preferences.getBoolean("cover_spin", !lowMemory),
+        coverSpin = preferences.getBoolean("cover_spin", false),
         openOnCast = preferences.getBoolean("open_on_cast", false),
         language = preferences.getString("language", null)
             ?.takeIf { it in ReceiverSettings.LANGUAGES } ?: ReceiverSettings.LANGUAGE_SYSTEM,
