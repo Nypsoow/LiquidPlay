@@ -10,6 +10,11 @@
     <string name="crystal_karaoke">Karaoké</string>
     <string name="crystal_no_synced_lyrics">Aucune parole synchronisée disponible.</string>
     <string name="crystal_back_to_player">Revenir au lecteur</string>
+    <string name="consent_title">Aider à améliorer CastBay ?</string>
+    <string name="consent_note">Les statistiques et les rapports sont désactivés tant que vous ne les activez pas. Voir À propos → Confidentialité.</string>
+    <string name="consent_stats">Statistiques : %1$s</string>
+    <string name="consent_errors">Rapports d’erreur : %1$s</string>
+    <string name="consent_done">Terminé</string>
     <string name="help">Aide</string>
     <string name="settings">Réglages</string>
     <string name="about">À propos</string>
@@ -89,7 +94,7 @@
     <string name="frame_rate_fps">%1$d i/s</string>
     <string name="setting_stats">Afficher les statistiques de lecture</string>
     <string name="setting_picture">Image</string>
-    <string name="setting_lyrics">Rechercher les paroles pendant la lecture</string>
+    <string name="setting_lyrics">Afficher les paroles pendant la lecture</string>
     <string name="setting_cover_spin">Faire tourner la pochette</string>
     <string name="setting_cover_spin_note">La pochette devient ronde et tourne pendant la lecture. Elle reste fixe pendant une pause.</string>
     <string name="setting_screen_saver">Économiseur d’écran</string>

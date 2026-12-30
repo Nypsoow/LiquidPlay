@@ -197,7 +197,7 @@ internal fun AudioPlayback(
                                 CrystalLyrics(lyrics, position, true, short, lyricsNote) { onMode(CrystalPlayerMode.PLAYER) }
                             }
                             Box(Modifier.fillMaxWidth().height(if (short) 65.dp else 92.dp)) {
-                                AnimatedVisibility(chromeVisible, enter = fadeIn(), exit = fadeOut()) {
+                                androidx.compose.animation.AnimatedVisibility(chromeVisible, enter = fadeIn(), exit = fadeOut()) {
                                     Row(
                                         Modifier.fillMaxSize(),
                                         horizontalArrangement = Arrangement.spacedBy(16.dp),

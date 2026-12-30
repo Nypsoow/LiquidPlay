@@ -144,6 +144,21 @@ fun CrystalBackdrop(modifier: Modifier = Modifier) {
             cubicTo(w * .16f, h * .72f, w * .24f, h * 1.03f, w * .43f, h * .94f)
             cubicTo(w * .65f, h * .86f, w * .76f, h * .59f, w, h * .51f)
         }
+        val upperGlass = Path().apply {
+            addPath(upper)
+            lineTo(w, 0f)
+            close()
+        }
+        val lowerGlass = Path().apply {
+            addPath(lower)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(upperGlass, Brush.linearGradient(listOf(Color(0x74346292), Color(0xFF080F1A))))
+        drawPath(lowerGlass, Brush.linearGradient(
+            listOf(Color(0x902C567E), Color(0xFF080F1A)), Offset(w * .25f, h * .65f), Offset(w, h)
+        ))
         listOf(upper, lower).forEach { path ->
             val light = Brush.linearGradient(listOf(Color.Transparent, Color(0xCB79B5EC), Color(0x405386B7)))
             drawPath(path, light, alpha = .10f, style = Stroke(28.dp.toPx()))

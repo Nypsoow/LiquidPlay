@@ -163,7 +163,12 @@ fun MirrorScreen(viewModel: AirPlayViewModel) {
             onDispose { view.keepScreenOn = false }
         }
         var menuOpen by remember(kind) { mutableStateOf(false) }
-        var playerMode by rememberSaveable(stream.sender, kind) { mutableStateOf(CrystalPlayerMode.PLAYER) }
+        var playerMode by rememberSaveable(stream.sender, kind) {
+            mutableStateOf(
+                if (kind == StreamKind.AUDIO && settings.showLyrics) CrystalPlayerMode.LYRICS
+                else CrystalPlayerMode.PLAYER
+            )
+        }
         // Where the quick menu is, so a tap on it doesn't count as a tap on the picture.
         var menuBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
         // The playing content takes D-pad focus, and gets it back when the quick menu closes.

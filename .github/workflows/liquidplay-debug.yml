@@ -47,3 +47,37 @@ jobs:
           path: ${{ runner.temp }}/liquidplay-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+
+  visual-check:
+    needs: build
+    if: github.ref == 'refs/heads/liquidplay-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: LiquidPlay-debug
+          path: apk
+      - name: Enable the isolated Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise all five Crystal Glass screens
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 31
+          arch: x86_64
+          target: google_apis
+          profile: pixel_tablet
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 tools/ci/liquidplay-ui.py apk/liquidplay-debug.apk screenshots
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: LiquidPlay-controle-visuel
+          path: screenshots/
+          if-no-files-found: warn
+          retention-days: 7

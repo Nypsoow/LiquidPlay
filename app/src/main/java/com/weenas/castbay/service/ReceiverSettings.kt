@@ -185,7 +185,6 @@ class ReceiverSettingsStore(context: Context) {
     private val tvName = DeviceName.tvName(appContext)
 
     // A cover turning all the time is extra work for a weak device: off until the person turns it on.
-    private val lowMemory = appContext.getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true
 
     fun load() = ReceiverSettings(
         deviceName = loadDeviceName(),
