@@ -39,13 +39,13 @@ jobs:
           echo "CASTBAY_KEY_PASSWORD=$password" >> "$GITHUB_ENV"
           echo 'CASTBAY_KEY_ALIAS=liquidplay-test' >> "$GITHUB_ENV"
       - name: Build optimized release and visual test package
-        run: ./gradlew :app:assembleStandardRelease :app:assembleStandardDebug :app:testStandardDebugUnitTest --tests com.weenas.castbay.service.DeviceNameTest --tests com.weenas.castbay.ui.BackdropTest -PliquidplayPerformance=true --stacktrace
+        run: ./gradlew :app:assembleStandardRelease :app:assembleStandardDebug :app:testStandardDebugUnitTest --tests com.weenas.castbay.service.DeviceNameTest --tests com.weenas.castbay.ui.BackdropTest -PliquidplayPerformance=true -PliquidplayPolish=true --stacktrace
       - name: Verify test APK
         run: |
           apk=app/build/outputs/apk/standard/release/app-standard-release.apk
           tools="$ANDROID_HOME/build-tools/36.1.0"
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
-          grep -F "package: name='com.weenas.castbay.performance'" "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.weenas.castbay.polish'" "$RUNNER_TEMP/badging.txt"
           grep -E "^native-code:.*'armeabi-v7a'" "$RUNNER_TEMP/badging.txt"
           if grep -q '^application-debuggable' "$RUNNER_TEMP/badging.txt"; then exit 1; fi
           "$tools/apksigner" verify --min-sdk-version 30 --max-sdk-version 30 "$apk"

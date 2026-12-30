@@ -90,8 +90,9 @@ android {
         release {
             // Performance test builds coexist with both CastBay and the installed LiquidPlay.
             if (providers.gradleProperty("liquidplayPerformance").orNull == "true") {
-                applicationIdSuffix = ".performance"
-                versionNameSuffix = "-perf+" + gitCommit.get()
+                val polish = providers.gradleProperty("liquidplayPolish").orNull == "true"
+                applicationIdSuffix = if (polish) ".polish" else ".performance"
+                versionNameSuffix = (if (polish) "-polish+" else "-perf+") + gitCommit.get()
             }
             // A test build for testers (tag v1.8.7-beta.1): the release workflow passes -PreleaseSuffix=-beta.1,
             // so the app and its reports say 1.8.7-beta.1 and can't be taken for the release.

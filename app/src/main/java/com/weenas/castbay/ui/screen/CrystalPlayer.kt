@@ -188,7 +188,7 @@ internal fun AudioPlayback(
                             horizontalArrangement = Arrangement.spacedBy(if (short) 18.dp else 38.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            art(minOf(screen.screenWidthDp.dp * .33f, screen.screenHeightDp.dp * .57f), true)
+                            art(minOf(screen.screenWidthDp.dp * .33f, screen.screenHeightDp.dp * .68f), true)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (short) 10.dp else 21.dp)) {
                                 CrystalTrack(song, if (short) 27 else 43)
                                 PlayerProgress(song.durationSec, position, onSeek, white = true)
