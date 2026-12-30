@@ -65,7 +65,7 @@ internal fun AudioPlayback(
     val song = stream.nowPlaying
     val reducedMotion = LocalReducedMotion.current
     val coverKey = remember(song.coverArt) { song.coverArt?.contentHashCode() }
-    val cover by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, coverKey) {
+    val coverState = produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, coverKey) {
         value = song.coverArt?.let { bytes -> withContext(Dispatchers.Default) {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -75,6 +75,7 @@ internal fun AudioPlayback(
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()
         } }
     }
+    val cover = coverState.value
     // Keep clock reads in the progress and lyric subtrees. Artwork, controls and layout stay stable.
     val position = produceState(song.currentPositionSec(), song) {
         value = song.currentPositionSec()
