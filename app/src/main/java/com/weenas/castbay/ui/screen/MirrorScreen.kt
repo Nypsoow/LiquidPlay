@@ -43,9 +43,7 @@ import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import com.weenas.castbay.BuildConfig
 import com.weenas.castbay.R
-import com.weenas.castbay.ui.mirroringLabel
 import com.weenas.castbay.ui.AppBackground
-import com.weenas.castbay.ui.BrandSlogan
 import com.weenas.castbay.ui.BrandTitle
 import com.weenas.castbay.ui.CastingBadge
 import com.weenas.castbay.ui.VolumeIndicator
@@ -66,6 +64,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import com.weenas.castbay.ui.LocalBackgroundImage
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import com.weenas.castbay.ui.theme.LocalReducedMotion
+import com.weenas.castbay.ui.theme.Palette
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageShader
@@ -517,16 +523,12 @@ private fun HomeScreen(viewModel: AirPlayViewModel, showNotice: Boolean = true, 
             }
                 timedComposition("home.primary") {
                     BrandTitle(modifier = Modifier.timedMeasure("home.brand"))
-                    Spacer(modifier = Modifier.height(12.dp))
-                    BrandSlogan(fontSize = 19.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(stringResource(R.string.app_tagline), fontSize = 18.sp, color = Color.Gray, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Spacer(modifier = Modifier.height(if (LocalShortHome.current) 16.dp else 48.dp))
                     val configuration = LocalConfiguration.current
                     val consentVisible = consentNeeded && showNotice && crashNotice == null
                     val regularStatusHeight = if (LocalShortHome.current) SHORT_HOME_STATUS_MIN_HEIGHT else HOME_STATUS_MIN_HEIGHT
                     val fontScale = configuration.fontScale
-                    val brandHeight = 72.dp + 12.dp + 26.dp * fontScale + 6.dp + 24.dp * fontScale + 16.dp
+                    val brandHeight = 56.dp * fontScale + 16.dp
                     val availableConsentHeight = (
                         configuration.screenHeightDp.dp - 64.dp - 48.dp - brandHeight
                     ).coerceAtLeast(0.dp)
@@ -806,8 +808,8 @@ private enum class HomeActionKind { SETTINGS, HELP }
 
 private val APPLE_FOCUS_SURFACE = Color(0xFFF5F5F7)
 private val APPLE_FOCUS_CONTENT = Color(0xFF1D1D1F)
-private val HOME_GLASS_SURFACE = Color(0x99323238)
-private val HOME_GLASS_EDGE = Color(0x2EFFFFFF)
+private val HOME_GLASS_SURFACE = Palette.Glass
+private val HOME_GLASS_EDGE = Palette.Hairline
 private val HOME_GLASS_SHAPE = RoundedCornerShape(28.dp)
 
 /** The focused shortcut expands to show its name; the icons retain a sofa-friendly hit target. */
@@ -1113,7 +1115,7 @@ private fun BrowserCastPairingCard(state: BrowserCastPairingState, onRefresh: ()
 @Composable
 private fun ReceiverInfoPlaceholder() {
     Box(
-        Modifier.fillMaxWidth().widthIn(max = 720.dp).height(400.dp)
+        Modifier.fillMaxWidth().widthIn(max = 720.dp).height(136.dp)
             .clip(HOME_GLASS_SHAPE)
             .background(HOME_GLASS_SURFACE)
             .border(1.dp, HOME_GLASS_EDGE, HOME_GLASS_SHAPE)
@@ -1121,12 +1123,10 @@ private fun ReceiverInfoPlaceholder() {
 }
 
 /**
- * What a user needs to cast to this TV at a glance: its AirPlay name, network and address,
- * and how the receiver is set up.
+ * Network details for casting to this TV.
  */
 @Composable
 fun ReceiverInfo(viewModel: AirPlayViewModel, compact: Boolean = false) {
-    val settings by viewModel.settings.collectAsState()
     val network by viewModel.network.collectAsState()
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.refreshNetwork()
@@ -1136,12 +1136,11 @@ fun ReceiverInfo(viewModel: AirPlayViewModel, compact: Boolean = false) {
         modifier = Modifier
             .widthIn(max = 720.dp)
             .fillMaxWidth()
-            .height(400.dp)
+            .heightIn(min = 136.dp)
             .clip(HOME_GLASS_SHAPE)
             .background(HOME_GLASS_SURFACE)
             .border(1.dp, HOME_GLASS_EDGE, HOME_GLASS_SHAPE)
             .padding(horizontal = 32.dp, vertical = if (compact) 14.dp else 24.dp)
-            .verticalScroll(rememberScrollState())
             .timedMeasure("home.receiver-info.content")
     ) {
         InfoRow(stringResource(R.string.info_network), networkLabel(network), compact)
@@ -1156,15 +1155,6 @@ fun ReceiverInfo(viewModel: AirPlayViewModel, compact: Boolean = false) {
             }
         }
         InfoRow(stringResource(R.string.info_ip), network.ipv4.joinToString(", ").ifEmpty { "—" }, compact)
-        val mirroring = remember(settings) { viewModel.mirroringProfile(settings) }
-        InfoRow(stringResource(R.string.info_mirroring), mirroringLabel(mirroring), compact)
-        InfoRow(stringResource(R.string.info_desktop), stringResource(if (settings.desktopEnabled) R.string.on else R.string.off), compact)
-        InfoRow(stringResource(R.string.info_dlna), stringResource(if (settings.dlnaEnabled) R.string.on else R.string.off), compact)
-        if (com.weenas.castbay.BuildConfig.REMOTE_CAST_ENABLED) {
-            InfoRow(stringResource(R.string.info_web_cast), stringResource(if (settings.webCastingEnabled) R.string.on else R.string.off), compact)
-        }
-        InfoRow(stringResource(R.string.info_access), accessLabel(settings.access), compact)
-        InfoRow(stringResource(R.string.info_second_device), stringResource(if (settings.allowTakeover) R.string.info_takes_over else R.string.info_refused), compact)
         if (network.type == NetworkStatus.Type.NONE) {
             Spacer(modifier = Modifier.height(12.dp))
             Text(stringResource(R.string.no_network), color = Color(0xFFFFB4AB), fontSize = 16.sp)
@@ -1340,19 +1330,23 @@ fun AudioPlayback(
             } else Box(
                 modifier = Modifier
                     .size(coverSize)
-                    .shadow(24.dp, RoundedCornerShape(16.dp))
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF2A2A2A)),
+                    .shadow(28.dp, RoundedCornerShape(24.dp))
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Palette.Glass)
+                    .border(1.dp, Palette.Hairline, RoundedCornerShape(24.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                if (cover != null) {
-                    Image(bitmap = cover, contentDescription = stringResource(R.string.cover_art), contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize())
-                } else {
-                    Text("♪", fontSize = 120.sp, color = Color.Gray)
+                val reduceMotion = LocalReducedMotion.current
+                Crossfade(cover, animationSpec = tween(if (reduceMotion) 0 else 360), label = "albumArt") { art ->
+                    if (art != null) {
+                        Image(bitmap = art, contentDescription = stringResource(R.string.cover_art),
+                            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    } else {
+                        Text("♪", fontSize = 96.sp, color = Palette.SecondaryLabel)
+                    }
                 }
             }
-            Spacer(modifier = Modifier.width(56.dp))
+            Spacer(modifier = Modifier.width(if (short) 24.dp else 40.dp))
             // On 540 dp tall TVs (1080p UI, e.g. the Sony) everything below barely fitted, from
             // the top edge to the bottom: fewer lyric lines and tighter gaps leave a margin.
             val compact = LocalConfiguration.current.screenHeightDp < COMPACT_MUSIC_HEIGHT_DP
@@ -1361,16 +1355,16 @@ fun AudioPlayback(
                 // onto a second line drawn over the first.
                 // One line each, scrolling when too long, so long names never push the layout
                 // (a TV screen is only ~540 dp tall).
-                Text(nowPlaying.title ?: stringResource(R.string.airplay_audio), fontSize = if (short) 36.sp else 48.sp,
+                Text(nowPlaying.title ?: stringResource(R.string.airplay_audio), fontSize = if (short) 28.sp else 40.sp, lineHeight = if (short) 34.sp else 46.sp,
                     fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, modifier = Modifier.marquee())
                 nowPlaying.artist?.let {
                     Spacer(modifier = Modifier.height(if (short) 4.dp else 10.dp))
-                    Text(it, fontSize = if (short) 24.sp else 32.sp, color = MUSIC_TEXT_SECONDARY, maxLines = 1, modifier = Modifier.marquee())
+                    Text(it, fontSize = if (short) 20.sp else 24.sp, lineHeight = 28.sp, color = MUSIC_TEXT_SECONDARY, maxLines = 1, modifier = Modifier.marquee())
                 }
                 // Short screens leave the album out, to keep the controls in view.
                 nowPlaying.album?.takeUnless { short }?.let {
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(it, fontSize = 24.sp, color = MUSIC_TEXT_TERTIARY, maxLines = 1, modifier = Modifier.marquee())
+                    Text(it, fontSize = 17.sp, color = MUSIC_TEXT_TERTIARY, maxLines = 1, modifier = Modifier.marquee())
                 }
                 // Keep the lyric area in the column for every state so the progress and controls
                 // retain the same position when lyrics are hidden, unavailable, or loading.
@@ -1407,7 +1401,7 @@ fun AudioPlayback(
                             colors = SliderDefaults.colors(
                                 thumbColor = if (focused) Color.White else MUSIC_ACCENT,
                                 activeTrackColor = MUSIC_ACCENT,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.25f)
+                                inactiveTrackColor = Palette.FillStrong
                             ),
                             modifier = Modifier
                                 .onFocusChanged { focused = it.hasFocus }
@@ -1419,9 +1413,9 @@ fun AudioPlayback(
                         // No thumb: it would suggest dragging, and AirPlay senders can't seek to a time.
                         LinearProgressIndicator(
                             progress = { (position / nowPlaying.durationSec).toFloat() },
-                            modifier = Modifier.fillMaxWidth().height(6.dp),
+                            modifier = Modifier.fillMaxWidth().height(5.dp),
                             color = MUSIC_ACCENT,
-                            trackColor = Color.White.copy(alpha = 0.25f),
+                            trackColor = Palette.FillStrong,
                             drawStopIndicator = {}
                         )
                     }
@@ -1524,14 +1518,14 @@ private fun MediaButton(
             )
             .clip(CircleShape)
             // Frosted glass at rest; the app's accent colour and outline when focused.
-            .background(if (focused) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.14f))
+            .background(if (focused) Palette.Focus else Palette.Glass)
             .then(
-                if (focused) Modifier.border(3.dp, Color.White, CircleShape) else Modifier
+                Modifier.border(if (focused) 2.dp else 1.dp, if (focused) Palette.Blue else Palette.Hairline, CircleShape)
             )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = stringResource(description), tint = Color.White, modifier = Modifier.size(size * iconScale))
+        Icon(icon, contentDescription = stringResource(description), tint = if (focused) Palette.OnFocus else Palette.Label, modifier = Modifier.size(size * iconScale))
     }
 }
 
@@ -1610,7 +1604,12 @@ private fun MusicBackdrop(coverArt: ByteArray?) {
     }
     // Light over most covers, darker over bright ones, so white text stays readable.
     val veil by animateFloatAsState(backdrop?.veil ?: FALLBACK_VEIL, tween(BACKDROP_FADE_MS), label = "veil")
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = veil)))
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.horizontalGradient(listOf(Palette.Background.copy(alpha = veil * 0.85f),
+                Palette.Background.copy(alpha = veil), Color(0xFF101A29).copy(alpha = 0.92f)))
+        )
+    )
     // A faint grain keeps the wide, smooth gradients from showing bands on 8-bit panels.
     val grain = remember { ShaderBrush(ImageShader(Backdrop.grain().asImageBitmap(), TileMode.Repeated, TileMode.Repeated)) }
     Box(modifier = Modifier.fillMaxSize().background(grain, alpha = GRAIN_ALPHA))
@@ -1627,34 +1626,42 @@ private const val GRAIN_ALPHA = 0.04f
 @Composable
 private fun LyricsView(lyrics: Lyrics, positionSec: Double, contextLines: Int) {
     val current = lyrics.indexAt(positionSec)
-    val first = (current - contextLines).coerceAtLeast(0)
-    // A fixed height, so the controls below don't move as lines come and go.
-    Column(modifier = Modifier.height(lyricsHeight(contextLines))) {
-        for (index in first..(current + contextLines).coerceAtMost(lyrics.lines.lastIndex)) {
-            val line = lyrics.lines[index].text.ifEmpty { "♪" }
-            val active = index == current
-            // The sung line is brightest; the others fade the further away they are.
-            val alpha = when (kotlin.math.abs(index - current)) {
-                0 -> 1f
-                1 -> 0.6f
-                else -> 0.35f
-            }
-            // The sung line scrolls when too long to read in full; the others are cut short.
-            // Keyed by line, so each new line starts its scroll from the beginning.
-            key(index) {
-                Text(
-                    line,
-                    fontSize = if (active) 26.sp else 22.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                    color = Color.White.copy(alpha = alpha),
-                    maxLines = 1,
-                    overflow = if (active) TextOverflow.Clip else TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp)
-                        .clipToBounds()
-                        .then(if (active) Modifier.lyricMarquee() else Modifier)
-                )
+    val motion = if (LocalReducedMotion.current) 0 else 220
+    AnimatedContent(
+        targetState = current,
+        modifier = Modifier.fillMaxWidth().height(lyricsHeight(contextLines)).clipToBounds(),
+        transitionSpec = {
+            val direction = if (targetState >= initialState) 1 else -1
+            (fadeIn(tween(motion)) + slideInVertically(tween(motion)) { direction * it / 6 }) togetherWith
+                (fadeOut(tween(motion)) + slideOutVertically(tween(motion)) { -direction * it / 6 })
+        },
+        label = "lyrics"
+    ) { activeIndex ->
+        Column {
+            for (relative in -contextLines..contextLines) {
+                val active = relative == 0
+                val line = lyrics.lines.getOrNull(activeIndex + relative)?.text
+                val opacity = when (kotlin.math.abs(relative)) {
+                    0 -> 1f
+                    1 -> 0.66f
+                    else -> 0.42f
+                }
+                Box(
+                    Modifier.fillMaxWidth().height(lyricRowHeight(active)),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (line != null && activeIndex >= 0) {
+                        Text(
+                            line.ifEmpty { "♪" },
+                            fontSize = if (active) 32.sp else 23.sp,
+                            lineHeight = if (active) 40.sp else 30.sp,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                            color = (if (active) Palette.Focus else Palette.Label).copy(alpha = opacity),
+                            maxLines = 1,
+                            modifier = Modifier.fillMaxWidth().lyricMarquee()
+                        )
+                    }
+                }
             }
         }
     }
@@ -1668,12 +1675,16 @@ private sealed interface LyricsLookup {
     data class Found(val lyrics: Lyrics) : LyricsLookup
 }
 
-/** A line of lyrics around the sung one (22 sp, with its padding). */
-private val LYRIC_LINE_HEIGHT = 36.dp
-/** The sung line: larger (26 sp, bold). Counting it as an ordinary line clipped the last one. */
-private val SUNG_LYRIC_LINE_HEIGHT = 42.dp
+@Composable
+private fun lyricRowHeight(active: Boolean): Dp {
+    val lineHeight = if (active) 44.sp else 32.sp
+    return with(androidx.compose.ui.platform.LocalDensity.current) { lineHeight.toDp() }
+}
 
-private fun lyricsHeight(contextLines: Int) = LYRIC_LINE_HEIGHT * (contextLines * 2) + SUNG_LYRIC_LINE_HEIGHT + 4.dp
+@Composable
+private fun lyricsHeight(contextLines: Int) =
+    lyricRowHeight(false) * (contextLines * 2) + lyricRowHeight(true)
+
 /** Below this, the music screen is compact (see AudioPlayback). */
 private const val COMPACT_MUSIC_HEIGHT_DP = 600
 private const val SHORT_MUSIC_HEIGHT_DP = 500

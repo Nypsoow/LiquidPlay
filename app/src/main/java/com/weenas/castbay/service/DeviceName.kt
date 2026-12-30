@@ -11,8 +11,7 @@ import java.util.Locale
  * model), e.g. "CastBay (Living Room TV)", so several TVs on one network tell apart.
  */
 object DeviceName {
-    /** Debug builds (installed beside the release app) are listed apart from it. */
-    val BRAND = if (com.weenas.castbay.BuildConfig.DEBUG) "CastBay Dev" else "CastBay"
+    const val BRAND = "LiquidPlay"
 
     /** The RAOP instance name adds a 12-byte device ID and '@' before this display name. */
     private const val RAOP_PREFIX_BYTES = 13
@@ -81,13 +80,12 @@ object DeviceName {
     /** Resolves a preset key to the localized display/advertised name, or returns custom names as-is. */
     fun resolveName(
         keyOrCustom: String,
-        locale: Locale = Locale.getDefault(),
-        debugBuild: Boolean = com.weenas.castbay.BuildConfig.DEBUG
+        locale: Locale = Locale.getDefault()
     ): String {
         val isHant = locale.language == "zh" &&
             (locale.script.equals("Hant", ignoreCase = true) || locale.country in TRADITIONAL_CHINESE_REGIONS)
         return when (keyOrCustom) {
-            PRESET_BRAND -> initialName(locale, debugBuild)
+            PRESET_BRAND -> BRAND
             PRESET_LIVING_ROOM -> when {
                 locale.language == "ja" -> "リビング"
                 locale.language != "zh" -> "Living Room"
@@ -112,18 +110,8 @@ object DeviceName {
                 isHant -> "戶外"
                 else -> "户外"
             }
-            else -> keyOrCustom.trim().ifBlank { initialName(locale, debugBuild) }
+            else -> keyOrCustom.trim().ifBlank { BRAND }
         }
-    }
-
-    /** Default name for a genuinely new installation, based on the device locale. */
-    fun initialName(locale: Locale, debugBuild: Boolean = false): String {
-        val localizedName = when {
-            locale.language != "zh" -> "CastBay"
-            locale.script.equals("Hant", ignoreCase = true) || locale.country in TRADITIONAL_CHINESE_REGIONS -> "映灣投屏"
-            else -> "映湾投屏"
-        }
-        return if (debugBuild) "$localizedName Dev" else localizedName
     }
 
     fun localeForLanguage(language: String): Locale = when (language) {

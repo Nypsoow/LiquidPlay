@@ -48,22 +48,15 @@ class DeviceNameTest {
     }
 
     @Test
-    fun initialNameUsesChineseScriptAndRegionRatherThanLanguageAlone() {
-        assertEquals("映湾投屏", DeviceName.initialName(Locale.forLanguageTag("zh-CN"), debugBuild = false))
-        assertEquals("映灣投屏", DeviceName.initialName(Locale.forLanguageTag("zh-TW"), debugBuild = false))
-        assertEquals("映灣投屏", DeviceName.initialName(Locale.forLanguageTag("zh-HK"), debugBuild = false))
-        assertEquals("映灣投屏", DeviceName.initialName(Locale.forLanguageTag("zh-MO"), debugBuild = false))
-        assertEquals("映灣投屏", DeviceName.initialName(Locale.forLanguageTag("zh-Hant"), debugBuild = false))
-        assertEquals("映湾投屏", DeviceName.initialName(Locale.forLanguageTag("zh-Hans"), debugBuild = false))
-        assertEquals("CastBay", DeviceName.initialName(Locale.forLanguageTag("ja-JP"), debugBuild = false))
-        assertEquals("CastBay", DeviceName.initialName(Locale.forLanguageTag("en-US"), debugBuild = false))
-    }
-
-    @Test
-    fun debugBuildsKeepDevSuffixOnBrandPreset() {
-        assertEquals("映湾投屏 Dev", DeviceName.initialName(Locale.forLanguageTag("zh-CN"), debugBuild = true))
-        assertEquals("映灣投屏 Dev", DeviceName.initialName(Locale.forLanguageTag("zh-TW"), debugBuild = true))
-        assertEquals("CastBay Dev", DeviceName.initialName(Locale.forLanguageTag("en-US"), debugBuild = true))
+    fun brandNameIsConsistentAcrossLocales() {
+        assertEquals("LiquidPlay", DeviceName.resolveName(DeviceName.PRESET_BRAND, Locale.forLanguageTag("zh-CN")))
+        assertEquals("LiquidPlay", DeviceName.resolveName(DeviceName.PRESET_BRAND, Locale.forLanguageTag("zh-TW")))
+        assertEquals("LiquidPlay", DeviceName.resolveName(DeviceName.PRESET_BRAND, Locale.forLanguageTag("zh-HK")))
+        assertEquals("LiquidPlay", DeviceName.resolveName(DeviceName.PRESET_BRAND, Locale.forLanguageTag("zh-MO")))
+        assertEquals("LiquidPlay", DeviceName.resolveName(DeviceName.PRESET_BRAND, Locale.forLanguageTag("zh-Hant")))
+        assertEquals("LiquidPlay", DeviceName.resolveName(DeviceName.PRESET_BRAND, Locale.forLanguageTag("zh-Hans")))
+        assertEquals("LiquidPlay", DeviceName.resolveName(DeviceName.PRESET_BRAND, Locale.forLanguageTag("ja-JP")))
+        assertEquals("LiquidPlay", DeviceName.resolveName(DeviceName.PRESET_BRAND, Locale.forLanguageTag("en-US")))
     }
 
     @Test
@@ -80,11 +73,11 @@ class DeviceNameTest {
 
     @Test
     fun resolveNameLocalizesPresetKeysAndKeepsCustomNames() {
-        assertEquals("CastBay", DeviceName.resolveName(DeviceName.PRESET_BRAND, Locale.forLanguageTag("en-US"), debugBuild = false))
-        assertEquals("映湾投屏", DeviceName.resolveName(DeviceName.PRESET_BRAND, Locale.forLanguageTag("zh-CN"), debugBuild = false))
-        assertEquals("Living Room", DeviceName.resolveName(DeviceName.PRESET_LIVING_ROOM, Locale.forLanguageTag("en-US"), debugBuild = false))
-        assertEquals("客廳", DeviceName.resolveName(DeviceName.PRESET_LIVING_ROOM, Locale.forLanguageTag("zh-TW"), debugBuild = false))
-        assertEquals("Balcony", DeviceName.resolveName("Balcony", Locale.forLanguageTag("en-US"), debugBuild = false))
+        assertEquals("LiquidPlay", DeviceName.resolveName(DeviceName.PRESET_BRAND, Locale.forLanguageTag("en-US")))
+        assertEquals("LiquidPlay", DeviceName.resolveName(DeviceName.PRESET_BRAND, Locale.forLanguageTag("zh-CN")))
+        assertEquals("Living Room", DeviceName.resolveName(DeviceName.PRESET_LIVING_ROOM, Locale.forLanguageTag("en-US")))
+        assertEquals("客廳", DeviceName.resolveName(DeviceName.PRESET_LIVING_ROOM, Locale.forLanguageTag("zh-TW")))
+        assertEquals("Balcony", DeviceName.resolveName("Balcony", Locale.forLanguageTag("en-US")))
     }
 
     @Test

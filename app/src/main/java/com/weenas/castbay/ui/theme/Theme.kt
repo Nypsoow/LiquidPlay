@@ -18,24 +18,24 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.weenas.castbay.R
 
-/** tvOS dark appearance. Values follow Apple's system colors for the dark, elevated context. */
+/** Graphite surfaces, silver text and a glacier-blue accent for LiquidPlay. */
 object Palette {
-    val Background = Color(0xFF000000)
+    val Background = Color(0xFF101721)
     val Label = Color(0xFFFFFFFF)
-    val SecondaryLabel = Color(0x99EBEBF5)
-    val TertiaryLabel = Color(0x4DEBEBF5)
-    val Glass = Color(0xE6202022)
-    val Fill = Color(0x2E787880)
-    val FillStrong = Color(0x52787880)
-    val Hairline = Color(0x1AFFFFFF)
+    val SecondaryLabel = Color(0xFFC3D1E2)
+    val TertiaryLabel = Color(0xFF8DA0B7)
+    val Glass = Color(0xDB1D2B3C)
+    val Fill = Color(0x248FAFCC)
+    val FillStrong = Color(0x438FAFCC)
+    val Hairline = Color(0x38CBE5FF)
     val Green = Color(0xFF30D158)
-    val Orange = Color(0xFFFF9F0A)
+    val Orange = Color(0xFFB3D8F4)
     val Red = Color(0xFFFF453A)
-    val Blue = Color(0xFF0A84FF)
+    val Blue = Color(0xFF9AD9FF)
 
     /** tvOS draws a focused control as a near-white plate with dark content. */
-    val Focus = Color(0xFFF5F5F7)
-    val OnFocus = Color(0xFF1D1D1F)
+    val Focus = Color(0xFFE2F4FF)
+    val OnFocus = Color(0xFF132435)
 }
 
 object Motion {
@@ -102,8 +102,8 @@ private val DarkColorScheme = darkColorScheme(
     secondary = Palette.Blue,
     background = Palette.Background,
     surface = Palette.Glass,
-    onPrimary = Palette.Label,
-    onSecondary = Palette.Label,
+    onPrimary = Palette.OnFocus,
+    onSecondary = Palette.OnFocus,
     onBackground = Palette.Label,
     onSurface = Palette.Label,
     onSurfaceVariant = Palette.SecondaryLabel,

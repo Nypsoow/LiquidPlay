@@ -108,9 +108,9 @@ fun QuickMenu(
     Column(
         modifier = modifier
             .then(if (seekable) Modifier.fillMaxWidth() else Modifier)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(com.weenas.castbay.ui.theme.Palette.Glass)
-            .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)), RoundedCornerShape(20.dp))
+            .border(BorderStroke(1.dp, com.weenas.castbay.ui.theme.Palette.Hairline), RoundedCornerShape(24.dp))
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown) lastUse++
                 // Down again (or Up) closes it, like Back; between the seek bar and the options

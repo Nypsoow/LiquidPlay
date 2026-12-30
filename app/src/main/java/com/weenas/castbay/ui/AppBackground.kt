@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -21,8 +22,8 @@ private val BACKGROUND_TONE = com.weenas.castbay.ui.theme.Palette.Background
  * How much the artwork is darkened, the same on every screen so moving between them doesn't
  * flicker, and dark enough for text on top.
  */
-private const val BACKGROUND_DIM = 0.7f
-private const val HOME_BACKGROUND_DIM = 0.52f
+private const val BACKGROUND_DIM = 0.90f
+private const val HOME_BACKGROUND_DIM = 0.84f
 
 /**
  * The home and Settings backdrop: the launch artwork under a black veil, so text on top stays
@@ -40,7 +41,13 @@ fun AppBackground(home: Boolean = false, content: @Composable () -> Unit) {
             )
         }
         val dim = if (home) HOME_BACKGROUND_DIM else BACKGROUND_DIM
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.linearGradient(
+                    listOf(Color(0xFF243E58).copy(alpha = dim), BACKGROUND_TONE.copy(alpha = dim), Color(0xFF0B111C))
+                )
+            )
+        )
         content()
     }
 }

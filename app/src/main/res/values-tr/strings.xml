@@ -75,7 +75,7 @@
     <string name="frame_rate_fps">%1$d FPS</string>
     <string name="licenses_title">Açık kaynak lisansları</string>
     <string name="help_airplay_apps_title">Uygulamalardan müzik ve video (AirPlay)</string>
-    <string name="app_name">CastBay</string>
+    <string name="app_name">LiquidPlay</string>
     <string name="app_tagline">Android TV\'ler, araç ekranları ve tabletler için AirPlay, DLNA ve PC alıcısı</string>
     <string name="app_slogan">Yayınlayın, keyfini çıkarın. CastBay ile arkanıza yaslanın.</string>
     <string name="phone_not_supported_title">CastBay TV\'niz için tasarlandı</string>
@@ -175,7 +175,7 @@
     <string name="setting_reset_note">Cihaz adı, yayın doğrulaması ve diğer tüm ayarlar, CastBay’in yüklendiği zamanki hâline döner.</string>
     <string name="section_playback">Oynatma</string>
     <string name="section_playback_note">Bunlar hemen uygulanır. Yayın sırasında değiştirmek için kumandada Aşağı veya Menü tuşuna basın.</string>
-    <string name="device_name_brand">CastBay</string>
+    <string name="device_name_brand">LiquidPlay</string>
     <string name="device_name_living_room">Oturma Odası</string>
     <string name="device_name_bedroom">Yatak Odası</string>
     <string name="device_name_study">Çalışma Odası</string>

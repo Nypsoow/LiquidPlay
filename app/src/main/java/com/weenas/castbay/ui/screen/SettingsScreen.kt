@@ -4,6 +4,7 @@ import com.weenas.castbay.ui.usingKeys
 import com.weenas.castbay.ui.hasTouchScreen
 import com.weenas.castbay.ui.isNarrowScreen
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
@@ -416,8 +417,9 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(CARD_BACKGROUND)
+            .border(1.dp, CARD_DIVIDER, RoundedCornerShape(20.dp))
             .padding(horizontal = 24.dp, vertical = 12.dp),
         content = content
     )

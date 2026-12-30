@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CastBay</string>
+    <string name="app_name">LiquidPlay</string>
     <string name="app_tagline">Android TV、車載ディスプレイ、タブレット向けのAirPlay・DLNA・PCレシーバー</string>
     <string name="app_slogan">さっとキャスト、すぐそこに。CastBayでくつろぎの時間を。</string>
     <string name="phone_not_supported_title">CastBayはテレビ向けアプリです</string>
@@ -119,7 +119,7 @@
     <string name="section_playback">再生</string>
     <string name="section_playback_note">これらの設定はすぐに反映されます。キャスト中にリモコンの↓またはメニューボタンを押しても変更できます。</string>
     <string name="setting_device_name">デバイス名</string>
-    <string name="device_name_brand">CastBay</string>
+    <string name="device_name_brand">LiquidPlay</string>
     <string name="device_name_living_room">リビング</string>
     <string name="device_name_bedroom">寝室</string>
     <string name="device_name_study">書斎</string>
