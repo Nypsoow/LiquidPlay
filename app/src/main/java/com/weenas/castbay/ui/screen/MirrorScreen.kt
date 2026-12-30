@@ -923,11 +923,13 @@ fun HomeButton(
  * Whether the home screen is short (a car display or a phone on its side, under ~500 dp; a
  * 1080p TV is ~540 dp): its status area then takes less room, so the buttons stay in view.
  */
+private val BROWSER_PAIRING_SHORT_HEIGHT = 500.dp
+
 @Composable
 private fun BrowserCastPairingCard(state: BrowserCastPairingState, onRefresh: () -> Unit) {
     val configuration = LocalConfiguration.current
     val qrSize = when {
-        configuration.screenHeightDp < SHORT_HOME_HEIGHT.value.toInt() -> 112.dp
+        configuration.screenHeightDp < BROWSER_PAIRING_SHORT_HEIGHT.value.toInt() -> 112.dp
         configuration.screenWidthDp >= 840 -> 176.dp
         else -> 144.dp
     }
