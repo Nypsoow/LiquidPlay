@@ -13,12 +13,22 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -131,7 +141,25 @@ fun CrystalProgressBar(progress: Float, modifier: Modifier = Modifier, white: Bo
 
 @Composable
 fun CrystalBackdrop(modifier: Modifier = Modifier) {
-    Canvas(modifier.fillMaxSize()) {
+    // The glass is static. Rasterize its layered strokes once per viewport and reuse the image
+    // while focus and playback controls change, limiting memory on TV devices.
+    Box(modifier.fillMaxSize().drawWithCache {
+        val scale = (1280f / size.width.coerceAtLeast(1f)).coerceAtMost(1f)
+        val width = (size.width * scale).roundToInt().coerceAtLeast(1)
+        val height = (size.height * scale).roundToInt().coerceAtLeast(1)
+        val bitmap = ImageBitmap(width, height)
+        CanvasDrawScope().draw(
+            density = Density(density * scale, fontScale), layoutDirection = layoutDirection,
+            canvas = Canvas(bitmap), size = Size(width.toFloat(), height.toFloat())
+        ) { drawCrystalBackdrop() }
+        onDrawBehind {
+            drawImage(bitmap, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                filterQuality = FilterQuality.Low)
+        }
+    })
+}
+
+private fun DrawScope.drawCrystalBackdrop() {
         val w = size.width
         val h = size.height
         drawRect(Brush.linearGradient(listOf(Color(0xFF050A13), Color(0xFF13273D), Color(0xFF070D18))))
@@ -166,5 +194,4 @@ fun CrystalBackdrop(modifier: Modifier = Modifier) {
             drawPath(path, light, alpha = .75f, style = Stroke(1.3.dp.toPx()))
         }
         drawRect(Brush.radialGradient(listOf(Color(0x3B4D91C9), Color.Transparent), Offset(w * .82f, h * .58f), w * .44f))
-    }
 }

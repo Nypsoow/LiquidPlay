@@ -1179,7 +1179,8 @@ private val PLAY_BUTTON_SIZE = 80.dp
  */
 @Composable
 internal fun MusicBackdrop(coverArt: ByteArray?) {
-    val backdrop by produceState<Backdrop.Result?>(null, coverArt?.contentHashCode()) {
+    val coverKey = remember(coverArt) { coverArt?.contentHashCode() }
+    val backdrop by produceState<Backdrop.Result?>(null, coverKey) {
         value = coverArt?.let { cover -> withContext(Dispatchers.Default) { Backdrop.fromCover(cover) } }
     }
     // Remembered: this recomposes with every progress tick, and a fresh wrapper each time made
@@ -1193,7 +1194,7 @@ internal fun MusicBackdrop(coverArt: ByteArray?) {
                 bitmap = current,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                filterQuality = FilterQuality.High,
+                filterQuality = FilterQuality.Low,
                 modifier = Modifier.fillMaxSize()
             )
         }

@@ -1,8 +1,6 @@
 name: LiquidPlay Debug
 
 on:
-  push:
-    branches: [liquidplay-v1]
   workflow_dispatch:
 
 permissions:

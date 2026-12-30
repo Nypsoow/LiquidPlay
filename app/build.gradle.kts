@@ -88,6 +88,11 @@ android {
             versionNameSuffix = "-dev+" + gitCommit.get()
         }
         release {
+            // Performance test builds coexist with both CastBay and the installed LiquidPlay.
+            if (providers.gradleProperty("liquidplayPerformance").orNull == "true") {
+                applicationIdSuffix = ".performance"
+                versionNameSuffix = "-perf+" + gitCommit.get()
+            }
             // A test build for testers (tag v1.8.7-beta.1): the release workflow passes -PreleaseSuffix=-beta.1,
             // so the app and its reports say 1.8.7-beta.1 and can't be taken for the release.
             (findProperty("releaseSuffix") as String?)?.takeIf { it.matches(Regex("-[0-9A-Za-z.]+")) }?.let { versionNameSuffix = it }

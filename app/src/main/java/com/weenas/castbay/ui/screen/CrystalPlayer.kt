@@ -36,6 +36,8 @@ import com.weenas.castbay.ui.*
 import com.weenas.castbay.ui.theme.LocalReducedMotion
 import com.weenas.castbay.ui.theme.Palette
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal enum class CrystalPlayerMode(val label: Int) {
     PLAYER(R.string.crystal_playback), LYRICS(R.string.crystal_lyrics), KARAOKE(R.string.crystal_karaoke)
@@ -62,17 +64,25 @@ internal fun AudioPlayback(
 ) {
     val song = stream.nowPlaying
     val reducedMotion = LocalReducedMotion.current
-    val cover = remember(song.coverArt?.contentHashCode()) {
-        song.coverArt?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+    val coverKey = remember(song.coverArt) { song.coverArt?.contentHashCode() }
+    val cover by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, coverKey) {
+        value = song.coverArt?.let { bytes -> withContext(Dispatchers.Default) {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 2048) sample *= 2
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()
+        } }
     }
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(song) {
-        while (true) {
-            now = SystemClock.elapsedRealtime()
-            delay(180)
+    // Keep clock reads in the progress and lyric subtrees. Artwork, controls and layout stay stable.
+    val position = produceState(song.currentPositionSec(), song) {
+        value = song.currentPositionSec()
+        while (song.playing && song.durationSec > 0 && value < song.durationSec) {
+            delay(250)
+            value = song.currentPositionSec()
         }
     }
-    val position = song.currentPositionSec(now)
     var chromeVisible by remember(mode) { mutableStateOf(true) }
     var lastInput by remember(mode) { mutableIntStateOf(0) }
     val hiddenFocus = remember { FocusRequester() }
@@ -237,10 +247,10 @@ private fun CrystalTrack(song: NowPlaying, size: Int) {
 }
 
 @Composable
-private fun PlayerProgress(duration: Double, position: Double, onSeek: ((Double) -> Unit)?, white: Boolean = false, compact: Boolean = false) {
+private fun PlayerProgress(duration: Double, position: State<Double>, onSeek: ((Double) -> Unit)?, white: Boolean = false, compact: Boolean = false) {
     if (duration <= 0.0) return
     var drag by remember { mutableStateOf<Float?>(null) }
-    val displayed = drag?.toDouble() ?: position
+    val displayed = drag?.toDouble() ?: position.value
     Column(Modifier.fillMaxWidth()) {
         if (onSeek == null) {
             CrystalProgressBar((displayed / duration).toFloat(), Modifier.fillMaxWidth(), white)
@@ -266,7 +276,7 @@ private fun PlayerProgress(duration: Double, position: Double, onSeek: ((Double)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CrystalLyrics(lyrics: Lyrics?, position: Double, karaoke: Boolean, short: Boolean, note: String?, onBack: () -> Unit) {
+private fun CrystalLyrics(lyrics: Lyrics?, position: State<Double>, karaoke: Boolean, short: Boolean, note: String?, onBack: () -> Unit) {
     if (lyrics == null || lyrics.lines.isEmpty()) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(note ?: stringResource(R.string.crystal_no_synced_lyrics), color = Palette.SecondaryLabel)
@@ -274,7 +284,7 @@ private fun CrystalLyrics(lyrics: Lyrics?, position: Double, karaoke: Boolean, s
         }
         return
     }
-    val current = lyrics.indexAt(position)
+    val current by remember(lyrics, position) { derivedStateOf { lyrics.indexAt(position.value) } }
     val motion = if (LocalReducedMotion.current) 0 else 220
     AnimatedContent(
         current,

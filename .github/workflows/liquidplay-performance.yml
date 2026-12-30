@@ -1,0 +1,58 @@
+name: LiquidPlay Performance
+
+on:
+  push:
+    branches: [liquidplay-v1]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: liquidplay-performance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-test:
+    if: github.ref == 'refs/heads/liquidplay-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e1e2dba80535da76410c181273ba90b1a
+      - name: Fetch pinned Android submodules
+        run: git submodule update --init -- third_party/UxPlay third_party/alac third_party/libplist third_party/openssl
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+      - name: Install pinned toolchain
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.0.12077973' 'cmake;3.22.1' > /dev/null
+      - name: Create temporary test signing key
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storetype PKCS12 -storepass "$password" -keypass "$password" -alias liquidplay-test -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=LiquidPlay Performance Test' > /dev/null 2>&1
+          echo "CASTBAY_KEYSTORE_FILE=$RUNNER_TEMP/test.p12" >> "$GITHUB_ENV"
+          echo "CASTBAY_KEYSTORE_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "CASTBAY_KEY_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo 'CASTBAY_KEY_ALIAS=liquidplay-test' >> "$GITHUB_ENV"
+      - name: Build optimized release and unit tests
+        run: ./gradlew :app:assembleStandardRelease :app:testStandardReleaseUnitTest -PliquidplayPerformance=true --stacktrace
+      - name: Verify test APK
+        run: |
+          apk=app/build/outputs/apk/standard/release/app-standard-release.apk
+          tools="$ANDROID_HOME/build-tools/36.1.0"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.weenas.castbay.performance'" "$RUNNER_TEMP/badging.txt"
+          grep -E "^native-code:.*'armeabi-v7a'" "$RUNNER_TEMP/badging.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/badging.txt"; then exit 1; fi
+          "$tools/apksigner" verify --min-sdk-version 30 --max-sdk-version 30 "$apk"
+          cp "$apk" "$RUNNER_TEMP/liquidplay-performance.apk"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: LiquidPlay-performance-release
+          path: ${{ runner.temp }}/liquidplay-performance.apk
+          if-no-files-found: error
+          retention-days: 7
