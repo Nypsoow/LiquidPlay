@@ -2,6 +2,7 @@
 """Exercise Crystal Glass screens on an isolated Android TV-sized CI emulator."""
 
 import re
+import contextlib
 import subprocess
 import sys
 import time
@@ -26,7 +27,11 @@ def ui():
 
 def wait_for(label, present=True, attempts=8):
     for _ in range(attempts):
-        matches = [node for node in ui() if node.get("text") == label or node.get("content-desc") == label]
+        try:
+            matches = [node for node in ui() if node.get("text") == label or node.get("content-desc") == label]
+        except (ET.ParseError, subprocess.CalledProcessError):
+            time.sleep(2)
+            continue
         if bool(matches) == present:
             return matches[0] if matches else None
         time.sleep(1)
@@ -58,7 +63,8 @@ def main():
     adb("shell", f"run-as {package} sh -c 'cat > shared_prefs/receiver_settings.xml'",
         input=prefs)
     adb("logcat", "-c")
-    sim("open")
+    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    adb("shell", "am", "start", "-W", "-n", f"{package}/com.weenas.castbay.MainActivity")
     try:
         tap("Terminé")
     except RuntimeError:
@@ -97,4 +103,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        screenshots = Path(sys.argv[2])
+        screenshots.mkdir(parents=True, exist_ok=True)
+        with contextlib.suppress(subprocess.CalledProcessError):
+            capture(screenshots, "diagnostic")
+        subprocess.run(["adb", "logcat", "-d", "-s", "AndroidRuntime:E", "CastBayStartup:I"], check=False)
+        raise
