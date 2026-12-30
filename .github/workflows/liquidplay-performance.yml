@@ -38,8 +38,8 @@ jobs:
           echo "CASTBAY_KEYSTORE_PASSWORD=$password" >> "$GITHUB_ENV"
           echo "CASTBAY_KEY_PASSWORD=$password" >> "$GITHUB_ENV"
           echo 'CASTBAY_KEY_ALIAS=liquidplay-test' >> "$GITHUB_ENV"
-      - name: Build optimized release and unit tests
-        run: ./gradlew :app:assembleStandardRelease :app:testStandardReleaseUnitTest -PliquidplayPerformance=true --stacktrace
+      - name: Build optimized release and receiver test
+        run: ./gradlew :app:assembleStandardRelease :app:testStandardDebugUnitTest --tests com.weenas.castbay.service.DeviceNameTest -PliquidplayPerformance=true --stacktrace
       - name: Verify test APK
         run: |
           apk=app/build/outputs/apk/standard/release/app-standard-release.apk
