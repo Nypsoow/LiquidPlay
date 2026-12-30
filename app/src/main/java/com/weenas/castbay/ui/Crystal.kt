@@ -189,9 +189,12 @@ private fun DrawScope.drawCrystalBackdrop() {
         ))
         listOf(upper, lower).forEach { path ->
             val light = Brush.linearGradient(listOf(Color.Transparent, Color(0xAAB8C8D9), Color(0x30556680)))
-            drawPath(path, light, alpha = .09f, style = Stroke(36.dp.toPx()))
-            drawPath(path, light, alpha = .16f, style = Stroke(12.dp.toPx()))
-            drawPath(path, light, alpha = .55f, style = Stroke(1.3.dp.toPx()))
+            // Layer the satin reflection into the cached bitmap only once per viewport.
+            for (layer in 12 downTo 1) {
+                drawPath(path, light, alpha = .035f, style = Stroke((layer * 6).dp.toPx()))
+            }
+            drawPath(path, light, alpha = .42f, style = Stroke(1.2.dp.toPx()))
         }
+        drawRect(Brush.radialGradient(listOf(Color(0x287F99B6), Color.Transparent), Offset(w * .94f, h * .49f), w * .23f))
         drawRect(Brush.radialGradient(listOf(Color(0x225A708A), Color.Transparent), Offset(w * .82f, h * .58f), w * .44f))
 }

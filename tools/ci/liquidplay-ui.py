@@ -79,8 +79,17 @@ def main():
     capture(screenshots, "05-reglages")
     tap("Lecture")
     wait_for("Faire tourner la pochette")
-    sim("key", "back", "back")
-    wait_for("Prêt à recevoir")
+    # Back first returns focus to the settings rail on some TV layouts.
+    for _ in range(5):
+        sim("key", "back")
+        time.sleep(1)
+        try:
+            wait_for("Prêt à recevoir", attempts=1)
+            break
+        except RuntimeError:
+            pass
+    else:
+        raise RuntimeError("Could not return from settings to the receiver")
 
     # Use CastBay's existing simulated sender. This test track has no timed lyrics.
     sim("music", "140", "LiquidPlay UI test", "Local simulator", "Debug")

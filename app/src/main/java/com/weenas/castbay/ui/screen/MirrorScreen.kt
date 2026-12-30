@@ -492,13 +492,13 @@ private fun HomeScreen(viewModel: AirPlayViewModel, showNotice: Boolean = true, 
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = pad, end = pad, top = 36.dp, bottom = pad),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            val logoSize = if (compact) 57.dp else 94.dp
+            val logoSize = if (compact) 57.dp else 120.dp
             CrystalSurface(Modifier.size(logoSize), highlighted = true, contentAlignment = Alignment.Center) {
                 Image(painterResource(R.drawable.ic_castbay_mark), null, Modifier.size(logoSize * .72f))
             }
-            Spacer(Modifier.height(if (compact) 5.dp else 12.dp))
-            Text(stringResource(R.string.app_name), fontSize = if (compact) 40.sp else 62.sp,
-                lineHeight = if (compact) 48.sp else 72.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(if (compact) 5.dp else 17.dp))
+            Text(stringResource(R.string.app_name), fontSize = if (compact) 40.sp else 72.sp,
+                lineHeight = if (compact) 48.sp else 82.sp, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.crystal_receiver), color = Palette.SecondaryLabel, fontSize = 14.sp, letterSpacing = 3.sp)
             Spacer(Modifier.height(if (compact) 9.dp else 20.dp))
             val notice = crashNotice
@@ -507,7 +507,7 @@ private fun HomeScreen(viewModel: AirPlayViewModel, showNotice: Boolean = true, 
                 consentNeeded && showNotice -> ConsentCard(viewModel)
                 else -> status()
             }
-            Spacer(Modifier.height(if (compact) 10.dp else 22.dp))
+            Spacer(Modifier.height(if (compact) 10.dp else 30.dp))
             val cards: @Composable () -> Unit = {
                 NetworkCard(R.string.crystal_receiver_name, settings.advertisedName, MediaIcons.Tv)
                 NetworkCard(R.string.info_network, networkLabel(network), MediaIcons.AirPlay)

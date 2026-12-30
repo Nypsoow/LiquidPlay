@@ -76,10 +76,6 @@ fun SettingsScreen(
     // Starts on the tabs: no page scrolls, and no text field opens the keyboard. After a
     // language change recreates the screen, back on the language choice instead.
     val tabsFocus = remember { FocusRequester() }
-    var tabsFocused by remember { mutableStateOf(false) }
-    androidx.activity.compose.BackHandler(enabled = !tabsFocused) {
-        runCatching { tabsFocus.requestFocus() }
-    }
     val languageFocus = remember { FocusRequester() }
     var refocusLanguage by rememberSaveable { mutableStateOf(false) }
     val keys = usingKeys()
@@ -134,7 +130,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(8.dp))
             if (narrow) {
                 Text(stringResource(R.string.settings), style = com.weenas.castbay.ui.theme.Type.LargeTitle)
-                Row(Modifier.horizontalScroll(rememberScrollState()).onFocusChanged { tabsFocused = it.hasFocus }.focusGroup(),
+                Row(Modifier.horizontalScroll(rememberScrollState()).focusGroup(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     SettingsTab.entries.forEach { item ->
                         CrystalButton(
@@ -150,8 +146,7 @@ fun SettingsScreen(
                         Text(stringResource(R.string.settings), fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
                         CrystalSurface(Modifier.fillMaxWidth()) {
                             Column(
-                                Modifier.fillMaxWidth().padding(7.dp)
-                                    .onFocusChanged { tabsFocused = it.hasFocus }.focusGroup(),
+                                Modifier.fillMaxWidth().padding(7.dp).focusGroup(),
                                 verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 SettingsTab.entries.forEach { item ->
