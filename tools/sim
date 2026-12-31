@@ -25,7 +25,7 @@
 # SERIAL defaults to $ANDROID_SERIAL, else the only device adb sees.
 set -euo pipefail
 
-PACKAGE=com.weenas.castbay.debug
+PACKAGE=${LIQUIDPLAY_DEBUG_PACKAGE:-com.weenas.castbay.debug}
 ACTION=com.weenas.castbay.SIMULATE
 cd "$(dirname "$0")/.."
 

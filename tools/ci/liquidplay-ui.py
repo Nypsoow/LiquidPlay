@@ -3,6 +3,7 @@
 
 import re
 import contextlib
+import os
 import subprocess
 import sys
 import time
@@ -53,7 +54,7 @@ def main():
     apk = sys.argv[1]
     screenshots = Path(sys.argv[2])
     screenshots.mkdir(parents=True, exist_ok=True)
-    package = "com.weenas.castbay.debug"
+    package = os.environ.get("LIQUIDPLAY_DEBUG_PACKAGE", "com.weenas.castbay.debug")
     adb("shell", "wm", "size", "1920x1080")
     # Keep the smallest width above the app's 600 dp TV/tablet gate at 1080p.
     adb("shell", "wm", "density", "240")
