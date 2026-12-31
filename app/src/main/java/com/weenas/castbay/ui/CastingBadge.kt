@@ -46,7 +46,7 @@ fun CastingBadge(stream: StreamInfo, maxWidth: Dp, modifier: Modifier = Modifier
     val sender = if (stream.isDlna) dlnaSenderLabel(stream.sender) else stream.sender
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.ic_castbay_mark), contentDescription = null, modifier = Modifier.size(36.dp))
+            Image(painterResource(R.drawable.liquidplay_mark), contentDescription = null, modifier = Modifier.size(36.dp))
             Spacer(modifier = Modifier.size(8.dp))
             Text(stringResource(R.string.app_name), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
             Spacer(modifier = Modifier.size(10.dp))

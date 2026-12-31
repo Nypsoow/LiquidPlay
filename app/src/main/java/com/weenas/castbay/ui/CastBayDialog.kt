@@ -58,7 +58,7 @@ fun CastBayDialog(
         ) {
             if (showBrand) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(painterResource(R.drawable.ic_castbay_mark), contentDescription = null, modifier = Modifier.size(40.dp))
+                    Image(painterResource(R.drawable.liquidplay_mark), contentDescription = null, modifier = Modifier.size(40.dp))
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(stringResource(R.string.app_name), color = Color.White.copy(alpha = 0.8f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 }

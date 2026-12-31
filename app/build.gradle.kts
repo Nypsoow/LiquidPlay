@@ -28,8 +28,9 @@ android {
         // Changed only for a release. versionName follows semantic versioning: the middle
         // number for new features (1.1.0), the last for fixes only (1.1.1), the first for big
         // changes. versionCode goes up by one with each release.
-        versionCode = 147
-        versionName = "1.16.2"
+        val liquidplayPolish = providers.gradleProperty("liquidplayPolish").orNull == "true"
+        versionCode = if (liquidplayPolish) 148 else 147
+        versionName = if (liquidplayPolish) "1.0.0" else "1.16.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Only the ABIs the AirPlay library (airplay/) is built for: other libraries also ship x86
         // and x86_64 code, and an APK carrying those would install on x86 devices and crash there.
@@ -92,7 +93,7 @@ android {
             if (providers.gradleProperty("liquidplayPerformance").orNull == "true") {
                 val polish = providers.gradleProperty("liquidplayPolish").orNull == "true"
                 applicationIdSuffix = if (polish) ".polish" else ".performance"
-                versionNameSuffix = (if (polish) "-polish+" else "-perf+") + gitCommit.get()
+                if (!polish) versionNameSuffix = "-perf+" + gitCommit.get()
             }
             // A test build for testers (tag v1.8.7-beta.1): the release workflow passes -PreleaseSuffix=-beta.1,
             // so the app and its reports say 1.8.7-beta.1 and can't be taken for the release.
@@ -100,7 +101,8 @@ android {
             // R8 drops the unused parts of Compose, Media3 and Kotlin (about 2/3 of the dex).
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = if (providers.gradleProperty("liquidplayUnsigned").orNull == "true") null
+                else signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

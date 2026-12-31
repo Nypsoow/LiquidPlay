@@ -29,31 +29,48 @@ jobs:
       - name: Install pinned toolchain
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.0.12077973' 'cmake;3.22.1' > /dev/null
-      - name: Create temporary test signing key
+      - name: Load original LiquidPlay signing key when available
+        env:
+          KEYSTORE_BASE64: ${{ secrets.LIQUIDPLAY_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.LIQUIDPLAY_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.LIQUIDPLAY_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.LIQUIDPLAY_KEY_PASSWORD }}
         run: |
-          password=$(openssl rand -hex 24)
-          echo "::add-mask::$password"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storetype PKCS12 -storepass "$password" -keypass "$password" -alias liquidplay-test -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=LiquidPlay Performance Test' > /dev/null 2>&1
-          echo "CASTBAY_KEYSTORE_FILE=$RUNNER_TEMP/test.p12" >> "$GITHUB_ENV"
-          echo "CASTBAY_KEYSTORE_PASSWORD=$password" >> "$GITHUB_ENV"
-          echo "CASTBAY_KEY_PASSWORD=$password" >> "$GITHUB_ENV"
-          echo 'CASTBAY_KEY_ALIAS=liquidplay-test' >> "$GITHUB_ENV"
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo 'LIQUIDPLAY_UNSIGNED=true' >> "$GITHUB_ENV"
+            echo 'Original signing key unavailable. Building an unsigned candidate.'
+          else
+            test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/liquidplay.p12"
+            chmod 600 "$RUNNER_TEMP/liquidplay.p12"
+            echo "CASTBAY_KEYSTORE_FILE=$RUNNER_TEMP/liquidplay.p12" >> "$GITHUB_ENV"
+            echo "CASTBAY_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "CASTBAY_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "CASTBAY_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo 'LIQUIDPLAY_UNSIGNED=false' >> "$GITHUB_ENV"
+          fi
       - name: Build optimized release and visual test package
-        run: ./gradlew :app:assembleStandardRelease :app:assembleStandardDebug :app:testStandardDebugUnitTest --tests com.weenas.castbay.service.DeviceNameTest --tests com.weenas.castbay.ui.BackdropTest -PliquidplayPerformance=true -PliquidplayPolish=true --stacktrace
+        run: ./gradlew :app:assembleStandardRelease :app:assembleStandardDebug :app:testStandardDebugUnitTest --tests com.weenas.castbay.service.DeviceNameTest --tests com.weenas.castbay.ui.BackdropTest -PliquidplayPerformance=true -PliquidplayPolish=true -PliquidplayUnsigned="$LIQUIDPLAY_UNSIGNED" --stacktrace
       - name: Verify test APK
         run: |
-          apk=app/build/outputs/apk/standard/release/app-standard-release.apk
+          apk=$(find app/build/outputs/apk/standard/release -name '*.apk' -print -quit)
+          test -n "$apk"
           tools="$ANDROID_HOME/build-tools/36.1.0"
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
           grep -F "package: name='com.weenas.castbay.polish'" "$RUNNER_TEMP/badging.txt"
           grep -E "^native-code:.*'armeabi-v7a'" "$RUNNER_TEMP/badging.txt"
           if grep -q '^application-debuggable' "$RUNNER_TEMP/badging.txt"; then exit 1; fi
-          "$tools/apksigner" verify --min-sdk-version 30 --max-sdk-version 30 "$apk"
-          cp "$apk" "$RUNNER_TEMP/liquidplay-performance.apk"
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:banner' "$RUNNER_TEMP/manifest.txt"
+          grep -F 'android:icon' "$RUNNER_TEMP/manifest.txt"
+          if [ "$LIQUIDPLAY_UNSIGNED" = false ]; then
+            "$tools/apksigner" verify --min-sdk-version 30 --max-sdk-version 30 "$apk"
+          fi
+          cp "$apk" "$RUNNER_TEMP/liquidplay-brand-candidate.apk"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: LiquidPlay-performance-release
-          path: ${{ runner.temp }}/liquidplay-performance.apk
+          name: LiquidPlay-brand-candidate
+          path: ${{ runner.temp }}/liquidplay-brand-candidate.apk
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

@@ -494,7 +494,7 @@ private fun HomeScreen(viewModel: AirPlayViewModel, showNotice: Boolean = true, 
         ) {
             val logoSize = if (compact) 57.dp else 120.dp
             CrystalSurface(Modifier.size(logoSize), highlighted = true, contentAlignment = Alignment.Center) {
-                Image(painterResource(R.drawable.ic_castbay_mark), null, Modifier.size(logoSize * .72f))
+                Image(painterResource(R.drawable.liquidplay_mark), null, Modifier.size(logoSize * .72f))
             }
             Spacer(Modifier.height(if (compact) 5.dp else 17.dp))
             Text(stringResource(R.string.app_name), fontSize = if (compact) 40.sp else 72.sp,
