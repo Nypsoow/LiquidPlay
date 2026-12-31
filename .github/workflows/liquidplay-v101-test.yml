@@ -21,7 +21,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
       - name: Install pinned toolchain
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37' 'build-tools;36.1.0' 'ndk;27.0.12077973' 'cmake;3.22.1' > /dev/null
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.0.12077973' 'cmake;3.22.1' > /dev/null
       - name: Test and build unsigned optimized APK
         run: ./gradlew :app:testStandardDebugUnitTest :app:assembleStandardRelease -PliquidplayStable=true -PliquidplayUnsigned=true --stacktrace
       - name: Verify package and ABI
