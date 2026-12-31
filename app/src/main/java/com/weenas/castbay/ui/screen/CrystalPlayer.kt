@@ -22,6 +22,7 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -383,8 +384,9 @@ private fun KaraokeLines(lyrics: Lyrics, position: State<Double>, short: Boolean
     ) { index ->
         val offsets = (-1..2).filter { groups.getOrNull(index + it)?.second?.isNotBlank() == true }
         BoxWithConstraints(Modifier.fillMaxSize()) {
-        val textWidth = (constraints.maxWidth - 24.dp.roundToPx()).coerceAtLeast(1)
-        val paddingHeight = 8.dp.roundToPx()
+        val density = LocalDensity.current
+        val textWidth = (constraints.maxWidth - with(density) { 24.dp.roundToPx() }).coerceAtLeast(1)
+        val paddingHeight = with(density) { 8.dp.roundToPx() }
         val availableHeight = constraints.maxHeight
         Layout(
             modifier = Modifier.fillMaxSize(),
