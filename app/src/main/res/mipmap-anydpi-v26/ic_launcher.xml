@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="#080C14" />
+    <background android:drawable="@color/liquidplay_icon_background" />
     <foreground android:drawable="@drawable/liquidplay_foreground" />
 </adaptive-icon>
