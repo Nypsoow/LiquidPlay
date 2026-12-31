@@ -6,10 +6,11 @@ published release remain unchanged.
 
 ## Ambient lighting
 
-The music screen samples a small copy of the received artwork on a background
-dispatcher. It caches up to eight palettes and draws slow, edge-to-edge
-gradients. Invalid or absent artwork uses the static Crystal backdrop. The
-palette remains artwork-derived in Automatic, Chill and Party modes. Motion
+The music screen blurs a small copy of the received artwork on a background
+dispatcher. It caches up to four blurred images and draws them edge-to-edge
+with slow movement. Original colour relationships are retained instead of
+boosting individual quantized colours. Invalid or absent artwork uses the
+static Crystal backdrop. Automatic, Chill and Party control movement. Motion
 stops on pause, when the screen saver takes over, when the menu opens, or when
 Android requests reduced motion. Colour changes fade between tracks.
 
@@ -26,7 +27,7 @@ lyrics retain the return-to-player action.
 
 ## Verification pending
 
-- Run the Android unit tests, including `AmbientPaletteTest`.
+- Run the Android unit tests, including `BackdropTest`.
 - Try all four sample covers, missing or corrupt artwork and rapid track changes.
 - Check pause, reduced motion, each lighting intensity and screen saver.
 - Check long, simultaneous and multilingual lyrics, remote focus and return.

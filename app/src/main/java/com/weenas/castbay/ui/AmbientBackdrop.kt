@@ -1,19 +1,18 @@
 package com.weenas.castbay.ui
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.snap
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import com.weenas.castbay.ui.theme.LocalReducedMotion
-import com.weenas.castbay.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -22,65 +21,39 @@ import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Palette extraction happens once per cover. The cache holds colours, never artwork bitmaps. */
-private object AmbientPaletteCache {
-    private val entries = object : LinkedHashMap<Int, AmbientPalette>(8, .75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, AmbientPalette>?) = size > 8
+/** The blurred artwork retains the original spatial colours and their relative brightness. */
+private data class AmbientArtwork(val image: ImageBitmap, val veil: Float)
+
+private object AmbientArtworkCache {
+    private val entries = object : LinkedHashMap<Int, AmbientArtwork>(4, .75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, AmbientArtwork>?) = size > 4
     }
     @Synchronized fun get(key: Int) = entries[key]
-    @Synchronized fun put(key: Int, palette: AmbientPalette) { entries[key] = palette }
+    @Synchronized fun put(key: Int, artwork: AmbientArtwork) { entries[key] = artwork }
 }
-
-private fun samplePalette(bytes: ByteArray): AmbientPalette? = runCatching {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
-    var sample = 1
-    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 192) sample *= 2
-    val image = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
-        inSampleSize = sample
-    }) ?: return@runCatching null
-    try {
-        val small = Bitmap.createScaledBitmap(image, 48, 48, true)
-        try {
-            val pixels = IntArray(48 * 48)
-            small.getPixels(pixels, 0, 48, 0, 0, 48, 48)
-            AmbientPalette.fromPixels(pixels)
-        } finally {
-            if (small !== image) small.recycle()
-        }
-    } finally { image.recycle() }
-}.getOrNull()
 
 @Composable
 fun AmbientBackdrop(cover: ByteArray?, moving: Boolean, intensity: String, modifier: Modifier = Modifier) {
     val key = remember(cover) { cover?.contentHashCode() }
-    val palette by produceState<AmbientPalette?>(null, key) {
-        if (cover == null || key == null) { value = null; return@produceState }
-        val cached = AmbientPaletteCache.get(key)
-        val result = cached ?: withContext(Dispatchers.Default) { samplePalette(cover) }
+    val artwork by produceState<AmbientArtwork?>(null, key) {
+        if (cover == null || key == null) {
+            value = null
+            return@produceState
+        }
+        val cached = AmbientArtworkCache.get(key)
+        val result = cached ?: withContext(Dispatchers.Default) {
+            runCatching {
+                Backdrop.fromCover(cover)?.let { AmbientArtwork(it.bitmap.asImageBitmap(), it.veil) }
+            }.getOrNull()
+        }
         ensureActive()
-        if (result != null && cached == null) AmbientPaletteCache.put(key, result)
+        if (result != null && cached == null) AmbientArtworkCache.put(key, result)
         value = result
     }
-    val current = palette
-    if (current == null) {
-        CrystalBackdrop(modifier)
-        return
-    }
     val reduced = LocalReducedMotion.current
-    val transition = if (reduced) snap<Color>() else tween(900)
-    val base by animateColorAsState(Color(current.base), transition, label = "ambient base")
-    val accent by animateColorAsState(Color(current.accent), transition, label = "ambient accent")
-    val edge by animateColorAsState(Color(current.edge), transition, label = "ambient edge")
     val phase = remember { mutableFloatStateOf(0f) }
-    val amount = when (intensity) {
-        "chill" -> .55f
-        "party" -> 1f
-        else -> .78f
-    }
-    LaunchedEffect(moving, reduced) {
-        if (!moving || reduced) return@LaunchedEffect
+    LaunchedEffect(moving, reduced, artwork) {
+        if (!moving || reduced || artwork == null) return@LaunchedEffect
         var previous = 0L
         while (isActive) {
             val now = withFrameNanos { it }
@@ -91,22 +64,31 @@ fun AmbientBackdrop(cover: ByteArray?, moving: Boolean, intensity: String, modif
             delay(65)
         }
     }
-    Canvas(modifier.fillMaxSize()) {
-        val t = phase.floatValue * (Math.PI * 2).toFloat()
-        val w = size.width
-        val h = size.height
-        val radius = maxOf(w, h).coerceAtLeast(1f)
-        drawRect(Brush.radialGradient(listOf(base, Palette.Obsidian), Offset(w * .5f, h * .5f), radius * .85f))
-        fun glow(color: Color, x: Float, y: Float, scale: Float) {
-            drawRect(Brush.radialGradient(
-                listOf(color.copy(alpha = amount), Color.Transparent),
-                Offset(w * x, h * y), radius * scale
-            ))
+    val travel = when (intensity) {
+        "chill" -> .008f
+        "party" -> .025f
+        else -> .015f
+    }
+    Crossfade(artwork, modifier = modifier.fillMaxSize(), animationSpec = tween(if (reduced) 0 else 700), label = "ambient artwork") { frame ->
+        if (frame == null) {
+            CrystalBackdrop(Modifier.fillMaxSize())
+        } else {
+            Canvas(Modifier.fillMaxSize()) {
+                val angle = phase.floatValue * (Math.PI * 2).toFloat()
+                val w = size.width
+                val h = size.height
+                // Overscan keeps the picture edge beyond the screen throughout the slow movement.
+                val extra = .04f
+                val x = (-w * extra + w * travel * sin(angle)).toInt()
+                val y = (-h * extra + h * travel * cos(angle)).toInt()
+                drawImage(
+                    image = frame.image,
+                    dstOffset = IntOffset(x, y),
+                    dstSize = IntSize((w * (1f + 2 * extra)).toInt(), (h * (1f + 2 * extra)).toInt()),
+                    filterQuality = FilterQuality.Low
+                )
+                drawRect(Color.Black.copy(alpha = frame.veil))
+            }
         }
-        glow(accent, .10f + .07f * sin(t), .03f + .05f * cos(t), .68f)
-        glow(edge, .94f + .06f * cos(t), .87f + .06f * sin(t), .66f)
-        glow(accent, .34f + .08f * cos(t), 1.02f, .52f)
-        // Keep the centre readable while letting the artwork's colour reach every edge.
-        drawRect(Color.Black.copy(alpha = .16f))
     }
 }
