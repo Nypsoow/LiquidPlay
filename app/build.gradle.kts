@@ -15,6 +15,7 @@ val gitCommit = providers.exec {
 val remoteCastEnabled = providers.gradleProperty("castbay.remoteCastEnabled")
     .map { it.toBooleanStrictOrNull() ?: false }
     .getOrElse(false)
+val liquidplayStable = providers.gradleProperty("liquidplayStable").orNull == "true"
 android {
     namespace = "com.weenas.castbay"
     compileSdk = 37
@@ -22,15 +23,16 @@ android {
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
-        applicationId = "com.weenas.castbay"
+        applicationId = if (liquidplayStable) "com.weenas.liquidplay" else "com.weenas.castbay"
+        manifestPlaceholders["liquidplayLauncherLabel"] = if (liquidplayStable) "LiquidPlay V1" else "@string/app_name"
         minSdk = 23
         targetSdk = 35
         // Changed only for a release. versionName follows semantic versioning: the middle
         // number for new features (1.1.0), the last for fixes only (1.1.1), the first for big
         // changes. versionCode goes up by one with each release.
         val liquidplayPolish = providers.gradleProperty("liquidplayPolish").orNull == "true"
-        versionCode = if (liquidplayPolish) 148 else 147
-        versionName = if (liquidplayPolish) "1.0.0" else "1.16.2"
+        versionCode = if (liquidplayPolish || liquidplayStable) 148 else 147
+        versionName = if (liquidplayPolish || liquidplayStable) "1.0.0" else "1.16.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Only the ABIs the AirPlay library (airplay/) is built for: other libraries also ship x86
         // and x86_64 code, and an APK carrying those would install on x86 devices and crash there.
@@ -90,7 +92,7 @@ android {
         }
         release {
             // Performance test builds coexist with both CastBay and the installed LiquidPlay.
-            if (providers.gradleProperty("liquidplayPerformance").orNull == "true") {
+            if (!liquidplayStable && providers.gradleProperty("liquidplayPerformance").orNull == "true") {
                 val polish = providers.gradleProperty("liquidplayPolish").orNull == "true"
                 applicationIdSuffix = if (polish) ".polish" else ".performance"
                 if (!polish) versionNameSuffix = "-perf+" + gitCommit.get()
