@@ -377,4 +377,8 @@
     <string name="help_access">Ayarlar → Bağlantı → Yayın doğrulama bölümünden bir seçenek belirleyin:\n• Onayla: Bir cihaz ilk kez yayın yaptığında TV izin vermek isteyip istemediğinizi sorar. İzin verdikten sonra cihazınızdan yayını yeniden başlatın.\n• PIN: Bir cihaz ilk kez yayın yaptığında TV\'de gösterilen 4 haneli PIN kodunu girin.\n• Parola: Her cihaz, Ayarlar bölümünde belirlediğiniz parolayı girmelidir.\nUygulamaların kendi yayın düğmesi (DLNA) PIN veya parola girişi yapamaz. Bu nedenle hangi seçeneği belirlerseniz belirleyin, bir telefon ilk kez bir uygulamadan yayın yaptığında TV\'de izin istenir.\n“Yayın Yapan Cihazlar” bölümünden cihazları engelleyebilir veya listedeki tüm cihazları kaldırabilirsiniz.</string>
     <string name="setting_notification_revival">Bekleme modunda kurtarma</string>
     <string name="setting_notification_revival_unavailable">Bu TV\'de bildirim erişimi ayarları kullanılamıyor.</string>
+    <string name="setting_ambient">Ortam aydınlatması</string>
+    <string name="ambient_auto">Otomatik</string>
+    <string name="ambient_chill">Sakin</string>
+    <string name="ambient_party">Parti</string>
 </resources>

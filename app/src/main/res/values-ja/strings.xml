@@ -378,4 +378,8 @@
     <string name="screen_saver_5m">5分</string>
     <string name="screen_saver_10m">10分</string>
     <string name="screen_saver_20m">20分</string>
+    <string name="setting_ambient">アンビエント照明</string>
+    <string name="ambient_auto">自動</string>
+    <string name="ambient_chill">チル</string>
+    <string name="ambient_party">パーティー</string>
 </resources>

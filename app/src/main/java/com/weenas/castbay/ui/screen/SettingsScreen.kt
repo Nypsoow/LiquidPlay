@@ -330,6 +330,17 @@ private fun ColumnScope.PlaybackPage(settings: ReceiverSettings, viewModel: AirP
         viewModel.updateSettings { it.copy(coverSpin = enabled) }
     }
     CardDivider()
+    ChoiceSetting(
+        stringResource(R.string.setting_ambient), settings.ambientMode, ReceiverSettings.AMBIENT_MODES,
+        display = {
+            stringResource(when (it) {
+                ReceiverSettings.AMBIENT_CHILL -> R.string.ambient_chill
+                ReceiverSettings.AMBIENT_PARTY -> R.string.ambient_party
+                else -> R.string.ambient_auto
+            })
+        }
+    ) { mode -> viewModel.updateSettings { it.copy(ambientMode = mode) } }
+    CardDivider()
     val context = LocalContext.current
     SwitchSetting(stringResource(R.string.setting_open_on_cast), settings.openOnCast) { enabled ->
         viewModel.updateSettings { it.copy(openOnCast = enabled) }

@@ -52,6 +52,8 @@ data class ReceiverSettings(
     val showLyrics: Boolean = false,
     /** Turn the album cover, round, while music plays (off by default on low-memory devices). */
     val coverSpin: Boolean = false,
+    /** Album-derived ambient lighting intensity on the music screen. */
+    val ambientMode: String = AMBIENT_AUTO,
     /** Open the app's screen when a picture starts while it is not on screen (needs "Display over other apps"). */
     val openOnCast: Boolean = false,
     /** The app's language: [LANGUAGE_SYSTEM] (the TV's), [LANGUAGE_ZH] or [LANGUAGE_EN]. */
@@ -106,7 +108,7 @@ data class ReceiverSettings(
         withoutLiveSettings() != previous.withoutLiveSettings()
 
     private fun withoutLiveSettings() = copy(
-        showStats = false, pictureMode = PICTURE_FIT, showLyrics = false, coverSpin = true, openOnCast = false, language = LANGUAGE_SYSTEM, checkUpdates = true, testVersions = false,
+        showStats = false, pictureMode = PICTURE_FIT, showLyrics = false, coverSpin = true, ambientMode = AMBIENT_AUTO, openOnCast = false, language = LANGUAGE_SYSTEM, checkUpdates = true, testVersions = false,
         sendErrorReports = false, screenSaver = SCREEN_SAVER_OFF, startOnBoot = true
     )
 
@@ -120,6 +122,10 @@ data class ReceiverSettings(
     fun usesPin(): Boolean = access == ACCESS_PIN
 
     companion object {
+        const val AMBIENT_AUTO = "auto"
+        const val AMBIENT_CHILL = "chill"
+        const val AMBIENT_PARTY = "party"
+        val AMBIENT_MODES = listOf(AMBIENT_AUTO, AMBIENT_CHILL, AMBIENT_PARTY)
         const val LANGUAGE_SYSTEM = "system"
         const val LANGUAGE_ZH = "zh"
         const val LANGUAGE_ZH_TW = "zh-TW"
@@ -213,6 +219,8 @@ class ReceiverSettingsStore(context: Context) {
             ?.takeIf { it in ReceiverSettings.PICTURE_MODES } ?: ReceiverSettings.PICTURE_FIT,
         showLyrics = preferences.getBoolean("show_lyrics", false),
         coverSpin = preferences.getBoolean("cover_spin", false),
+        ambientMode = preferences.getString("ambient_mode", null)?.takeIf { it in ReceiverSettings.AMBIENT_MODES }
+            ?: ReceiverSettings.AMBIENT_AUTO,
         openOnCast = preferences.getBoolean("open_on_cast", false),
         language = preferences.getString("language", null)
             ?.takeIf { it in ReceiverSettings.LANGUAGES } ?: ReceiverSettings.LANGUAGE_SYSTEM,
@@ -275,6 +283,7 @@ class ReceiverSettingsStore(context: Context) {
             .putString("picture_mode", settings.pictureMode)
             .putBoolean("show_lyrics", settings.showLyrics)
             .putBoolean("cover_spin", settings.coverSpin)
+            .putString("ambient_mode", settings.ambientMode)
             .putBoolean("open_on_cast", settings.openOnCast)
             .putString("language", settings.language)
             .putBoolean("check_updates", settings.checkUpdates)

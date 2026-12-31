@@ -20,10 +20,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,6 +62,7 @@ internal fun AudioPlayback(
     lyrics: Lyrics?,
     lyricsNote: String?,
     spinCover: Boolean,
+    ambientMode: String,
     coverTurns: Boolean,
     menuOpen: Boolean,
     modifier: Modifier = Modifier,
@@ -90,7 +96,7 @@ internal fun AudioPlayback(
     val karaoke = mode == CrystalPlayerMode.KARAOKE
     val controlsFocus = remember { FocusRequester() }
     LaunchedEffect(karaoke, chromeVisible, lastInput, lyrics, menuOpen) {
-        if (karaoke && chromeVisible && lyrics != null && !menuOpen) {
+        if (karaoke && chromeVisible && !lyrics?.lines.isNullOrEmpty() && !menuOpen) {
             delay(4500)
             if (runCatching { hiddenFocus.requestFocus() }.getOrDefault(false)) chromeVisible = false
         }
@@ -116,12 +122,10 @@ internal fun AudioPlayback(
                 } else false
             }
     ) {
-        if (song.coverArt == null) CrystalBackdrop()
-        else Box(Modifier.fillMaxSize().background(Palette.Obsidian))
-        MusicBackdrop(song.coverArt)
+        AmbientBackdrop(song.coverArt, song.playing && coverTurns && !menuOpen, ambientMode)
         if (karaoke) Box(Modifier.align(Alignment.TopStart).size(1.dp).focusRequester(hiddenFocus).focusable())
         Column(Modifier.fillMaxSize().padding(horizontal = margin, vertical = if (short) 13.dp else 20.dp)) {
-            Box(Modifier.fillMaxWidth().height(if (short) 56.dp else 72.dp)) {
+            Box(Modifier.fillMaxWidth().height(if (karaoke && !chromeVisible) 0.dp else if (short) 56.dp else 72.dp)) {
                 if (!karaoke || chromeVisible) {
                     Row(
                         Modifier.fillMaxSize(),
@@ -217,8 +221,10 @@ internal fun AudioPlayback(
                             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 CrystalLyrics(lyrics, position, true, short, lyricsNote) { onMode(CrystalPlayerMode.PLAYER) }
                             }
-                            Box(Modifier.fillMaxWidth().height(if (short) 65.dp else 92.dp)) {
-                                androidx.compose.animation.AnimatedVisibility(chromeVisible, enter = fadeIn(), exit = fadeOut()) {
+                            Box(Modifier.fillMaxWidth().height(if (!chromeVisible) 0.dp else if (short) 65.dp else 92.dp)) {
+                                androidx.compose.animation.AnimatedVisibility(chromeVisible,
+                                    enter = if (reducedMotion) EnterTransition.None else fadeIn(),
+                                    exit = if (reducedMotion) ExitTransition.None else fadeOut()) {
                                     Row(
                                         Modifier.fillMaxSize(),
                                         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -306,11 +312,15 @@ private fun CrystalLyrics(lyrics: Lyrics?, position: State<Double>, karaoke: Boo
         }
         return
     }
+    if (karaoke) {
+        KaraokeLines(lyrics, position, short)
+        return
+    }
     val current by remember(lyrics, position) { derivedStateOf { lyrics.indexAt(position.value) } }
     val motion = if (LocalReducedMotion.current) 0 else 220
     AnimatedContent(
         current,
-        modifier = if (karaoke) Modifier.fillMaxSize().clipToBounds() else Modifier.fillMaxWidth().clipToBounds(),
+        modifier = Modifier.fillMaxWidth().clipToBounds(),
         transitionSpec = {
             val direction = if (targetState >= initialState) 1 else -1
             (fadeIn(tween(motion)) + slideInVertically(tween(motion)) { direction * it / 7 }) togetherWith
@@ -322,8 +332,6 @@ private fun CrystalLyrics(lyrics: Lyrics?, position: State<Double>, karaoke: Boo
                 val active = relative == 0
                 val line = lyrics.lines.getOrNull(index + relative)?.text.orEmpty()
                 val font = when {
-                    active && karaoke -> if (short) 38 else 58
-                    karaoke -> if (short) 25 else 36
                     active -> if (short) 29 else 39
                     else -> if (short) 22 else 29
                 }
@@ -332,29 +340,107 @@ private fun CrystalLyrics(lyrics: Lyrics?, position: State<Double>, karaoke: Boo
                         line.ifEmpty { " " }, fontSize = font.sp, lineHeight = (font + 5).sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         color = Color.White.copy(alpha = if (active) 1f else if (kotlin.math.abs(relative) == 1) .56f else .31f),
-                        maxLines = 2, textAlign = if (karaoke) TextAlign.Center else TextAlign.Start,
+                        maxLines = 2, textAlign = TextAlign.Start,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)
                     )
                 }
-                if (active && !karaoke) CrystalSurface(Modifier.fillMaxWidth(), highlighted = true) { content() }
+                if (active) CrystalSurface(Modifier.fillMaxWidth(), highlighted = true) { content() }
                 else content()
         }
-        if (karaoke) {
-            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                val spacing = minOf(maxHeight / 4.5f, 90.dp)
-                for (relative in -1..2) {
-                    if (lyrics.lines.getOrNull(index + relative)?.text?.isNotBlank() == true) {
-                        Box(Modifier.fillMaxWidth().offset(y = spacing * relative.toFloat())) { lineContent(relative) }
+        Column(horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 13.dp)) {
+            for (relative in (if (short) -1..1 else -2..2)) {
+                if (lyrics.lines.getOrNull(index + relative)?.text?.isNotBlank() == true) lineContent(relative)
+            }
+        }
+    }
+}
+
+/** Place measured, wrapped lines around the active line without overlapping on narrow screens. */
+@Composable
+private fun KaraokeLines(lyrics: Lyrics, position: State<Double>, short: Boolean) {
+    // LRC may contain several simultaneous lines. Show them together at their shared timestamp.
+    val groups = remember(lyrics) {
+        lyrics.lines.groupBy { it.timeSec }.entries.map { (time, lines) ->
+            time to lines.map { it.text }.filter { it.isNotBlank() }.distinct().joinToString("\n")
+        }
+    }
+    val current by remember(lyrics, groups, position) {
+        derivedStateOf {
+            val index = lyrics.indexAt(position.value)
+            if (index < 0) -1 else groups.binarySearch { it.first.compareTo(lyrics.lines[index].timeSec) }
+        }
+    }
+    val motion = if (LocalReducedMotion.current) 0 else 240
+    val measurer = rememberTextMeasurer(cacheSize = 8)
+    AnimatedContent(
+        targetState = current, modifier = Modifier.fillMaxSize().clipToBounds(),
+        transitionSpec = {
+            val direction = if (targetState >= initialState) 1 else -1
+            (fadeIn(tween(motion)) + slideInVertically(tween(motion)) { direction * it / 30 }) togetherWith
+                (fadeOut(tween(motion)) + slideOutVertically(tween(motion)) { -direction * it / 30 })
+        }, label = "karaoke lines"
+    ) { index ->
+        val offsets = (-1..2).filter { groups.getOrNull(index + it)?.second?.isNotBlank() == true }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        val textWidth = (constraints.maxWidth - 24.dp.roundToPx()).coerceAtLeast(1)
+        val paddingHeight = 8.dp.roundToPx()
+        val availableHeight = constraints.maxHeight
+        Layout(
+            modifier = Modifier.fillMaxSize(),
+            content = {
+                offsets.forEach { relative ->
+                    val active = relative == 0
+                    val font = if (active) (if (short) 38 else 58) else (if (short) 24 else 36)
+                    val text = groups[index + relative].second
+                    val maxHeight = ((availableHeight * (if (active) .48f else .24f)).toInt() - paddingHeight).coerceAtLeast(1)
+                    val weight = if (active) FontWeight.Bold else FontWeight.Medium
+                    val fitted = remember(text, font, textWidth, maxHeight, weight, measurer) {
+                        var low = 12
+                        var high = font
+                        while (low < high) {
+                            val mid = (low + high + 1) / 2
+                            val result = measurer.measure(text, style = TextStyle(
+                                fontSize = mid.sp, lineHeight = (mid + 5).sp, fontWeight = weight
+                            ), constraints = Constraints(maxWidth = textWidth, maxHeight = maxHeight))
+                            if (result.hasVisualOverflow) high = mid - 1 else low = mid
+                        }
+                        low
                     }
+                    Text(
+                        text,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        style = TextStyle(fontSize = fitted.sp, lineHeight = (fitted + 5).sp, fontWeight = weight),
+                        color = Color.White.copy(alpha = when (relative) { 0 -> 1f; 1, -1 -> .58f; else -> .32f }),
+                        textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
-        } else {
-            Column(horizontalAlignment = Alignment.Start,
-                verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 13.dp)) {
-                for (relative in (if (short) -1..1 else -2..2)) {
-                    if (lyrics.lines.getOrNull(index + relative)?.text?.isNotBlank() == true) lineContent(relative)
+        ) { measurables, constraints ->
+            val height = constraints.maxHeight
+            val gap = (if (short) 8.dp else 15.dp).roundToPx()
+            val lines = measurables.mapIndexed { i, measurable ->
+                val fraction = if (offsets[i] == 0) .48f else .24f
+                measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = (height * fraction).toInt().coerceAtLeast(0)))
+            }
+            val active = offsets.indexOf(0)
+            val centreHeight = if (active >= 0) lines[active].height else 0
+            layout(constraints.maxWidth, height) {
+                if (active >= 0) lines[active].placeRelative(0, (height - centreHeight) / 2)
+                var above = (height - centreHeight) / 2 - gap
+                for (i in active - 1 downTo 0) {
+                    above -= lines[i].height
+                    if (above >= 0) lines[i].placeRelative(0, above)
+                    above -= gap
+                }
+                var below = (height + centreHeight) / 2 + gap
+                for (i in (active + 1).coerceAtLeast(0) until lines.size) {
+                    if (below + lines[i].height <= height) lines[i].placeRelative(0, below)
+                    below += lines[i].height + gap
                 }
             }
+        }
         }
     }
 }

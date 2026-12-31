@@ -31,8 +31,8 @@ android {
         // number for new features (1.1.0), the last for fixes only (1.1.1), the first for big
         // changes. versionCode goes up by one with each release.
         val liquidplayPolish = providers.gradleProperty("liquidplayPolish").orNull == "true"
-        versionCode = if (liquidplayPolish || liquidplayStable) 148 else 147
-        versionName = if (liquidplayPolish || liquidplayStable) "1.0.0" else "1.16.2"
+        versionCode = if (liquidplayStable) 149 else if (liquidplayPolish) 148 else 147
+        versionName = if (liquidplayStable) "1.0.1" else if (liquidplayPolish) "1.0.0" else "1.16.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Only the ABIs the AirPlay library (airplay/) is built for: other libraries also ship x86
         // and x86_64 code, and an APK carrying those would install on x86 devices and crash there.

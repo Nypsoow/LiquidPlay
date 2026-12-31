@@ -1,0 +1,41 @@
+name: LiquidPlay V1.0.1 test
+
+on:
+  push:
+    branches: [feature/ambient-karaoke-v1.0.1]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Fetch pinned Android submodules
+        run: git submodule update --init -- third_party/UxPlay third_party/alac third_party/libplist third_party/openssl
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+      - name: Install pinned toolchain
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37' 'build-tools;36.1.0' 'ndk;27.0.12077973' 'cmake;3.22.1' > /dev/null
+      - name: Test and build unsigned optimized APK
+        run: ./gradlew :app:testStandardDebugUnitTest :app:assembleStandardRelease -PliquidplayStable=true -PliquidplayUnsigned=true --stacktrace
+      - name: Verify package and ABI
+        run: |
+          apk=$(find app/build/outputs/apk/standard/release -name '*.apk' -print -quit)
+          test -n "$apk"
+          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.weenas.liquidplay'" "$RUNNER_TEMP/badging.txt"
+          grep -E "^native-code:.*'armeabi-v7a'" "$RUNNER_TEMP/badging.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/badging.txt"; then exit 1; fi
+          cp "$apk" "$RUNNER_TEMP/liquidplay-v1.0.1-unsigned.apk"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: liquidplay-v1.0.1-unsigned
+          path: ${{ runner.temp }}/liquidplay-v1.0.1-unsigned.apk
+          if-no-files-found: error
+          retention-days: 3

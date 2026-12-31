@@ -293,6 +293,7 @@ fun MirrorScreen(viewModel: AirPlayViewModel) {
                         onSeek = if (stream.isDlna) viewModel::seekMusic else null,
                         lyrics = (lyrics as? LyricsLookup.Found)?.lyrics,
                         spinCover = settings.coverSpin,
+                        ambientMode = settings.ambientMode,
                         // Not while the screen saver dims or blanks the screen.
                         coverTurns = saver.level == SaverLevel.AWAKE,
                         lyricsNote = when (lyrics) {

@@ -129,4 +129,8 @@
     <string name="update_downloading_unknown">Téléchargement…</string>
     <string name="update_retry">Réessayer</string>
     <string name="close">Fermer</string>
+    <string name="setting_ambient">Éclairage ambiant</string>
+    <string name="ambient_auto">Automatique</string>
+    <string name="ambient_chill">Chill</string>
+    <string name="ambient_party">Soirée</string>
 </resources>

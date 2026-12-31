@@ -408,4 +408,8 @@
     <string name="crystal_karaoke">Karaoke</string>
     <string name="crystal_no_synced_lyrics">No synchronized lyrics available.</string>
     <string name="crystal_back_to_player">Back to playback</string>
+    <string name="setting_ambient">Ambient lighting</string>
+    <string name="ambient_auto">Automatic</string>
+    <string name="ambient_chill">Chill</string>
+    <string name="ambient_party">Party</string>
 </resources>
